@@ -12,7 +12,7 @@ import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider';
 import { DateTimePicker } from '@mui/x-date-pickers/DateTimePicker';
 import swal from 'sweetalert';
 import { logoutUser } from "../../actions/authActions";
-import LogsTable from "./LogsTable.js"
+import { LogsTable } from "./LogsTable.js"
 import { connect } from "react-redux";
 import { useLocation, useNavigate } from "react-router-dom";
 import axios from "axios";
