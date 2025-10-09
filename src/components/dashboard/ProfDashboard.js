@@ -29,7 +29,6 @@ function ProfDashboard(props) {
   const [exam_code, setExamCode] = useState("");
   const [student_email, setStudentEmail] = useState("");
   const [errorText, setErrorText] = useState("");
-  const [exam_code_search, setExamCodeSearch] = useState("");
 
   useEffect(() => {
     const style = document.createElement('style');
@@ -280,23 +279,16 @@ function ProfDashboard(props) {
     };
   }, []);
 
-  // Open Create Exam dialog when navigated with state from Navbar
   useEffect(() => {
     if (location?.state?.openCreateExam) {
       setExamDialogOpen(true);
-      // Clear the state so refreshes or revisits don't auto-open again
       navigate(location.pathname, { replace: true, state: null });
     }
   }, [location, navigate]);
 
-  function openExamDialog(){
-      setExamDialogOpen(true);
-  }
-
   function closeExamDialog(){
       setName("");
       setExamLink("");
-      // Reset to empty so the field is cleared next open
       setDateTimeStart(null);
       setDuration(0);
       setExamCode("");
@@ -395,48 +387,6 @@ function ProfDashboard(props) {
         gap: '30px'
       }}
     >
-      {/* Welcome Card */}
-      {/* <div 
-        className="responsive-card" 
-        style={{
-          background: 'rgba(255, 255, 255, 0.95)',
-          backdropFilter: 'blur(20px)',
-          borderRadius: '20px',
-          padding: '40px',
-          boxShadow: '0 20px 40px rgba(0, 0, 0, 0.3), 0 0 0 1px rgba(255, 255, 255, 0.1)',
-          border: '1px solid rgba(0, 0, 0, 0.1)',
-          width: '100%',
-          maxWidth: '800px',
-          color: '#1a1a1a',
-          position: 'relative',
-          zIndex: 2,
-          animation: 'slideInUp 0.6s ease-out',
-          textAlign: 'center'
-        }}
-      >
-        <h1 
-          className="responsive-title" 
-          style={{
-            fontSize: '2.5rem',
-            fontWeight: '700',
-            marginBottom: '10px',
-            background: 'linear-gradient(45deg,rgb(222, 217, 217),rgb(155, 154, 154), #00d4aa)',
-            WebkitBackgroundClip: 'text',
-            WebkitTextFillColor: 'transparent',
-            backgroundClip: 'text',
-            fontFamily: 'Roboto, monospace'
-          }}
-        >
-          <b>Hey there,</b> {props.name?.split(" ")[0]}
-        </h1>
-        
-        <p style={{color: '#666666', fontSize: '1.1rem', marginBottom: '30px', fontWeight: '400'}}>
-          You can create a new exam and see the results of previous exams.
-        </p>
-        
-      </div> */}
-
-      {/* Exam Code Search Card */}
       <div 
         className="responsive-card" 
         style={{
@@ -462,7 +412,7 @@ function ProfDashboard(props) {
           padding: '20px',
           border: '1px solid rgba(0, 0, 0, 0.1)'
         }}>
-          <LogsTable exam_code={exam_code_search} prof_email={props.prof_email}/>
+          <LogsTable prof_email={props.prof_email}/>
         </div>
       </div>
           

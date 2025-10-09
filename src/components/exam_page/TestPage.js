@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import Detection from './Object_Detection';
 import swal from 'sweetalert';
 import { Navigate, useNavigate, useLocation } from "react-router-dom";
@@ -10,13 +10,15 @@ function TestPage() {
   const location = useLocation();
   
   // State variables for exam details
-  const [exam_code, setExamCode] = useState(location.state?.exam_code || "");
-  const [student_name, setStudentName] = useState(location.state?.student_name || "");
-  const [exam_link, setExamLink] = useState(location.state?.exam_link || "");
-  const [prof_email, setProfEmail] = useState(location.state?.prof_email || "");
-  const [student_email, setStudentEmail] = useState(location.state?.student_email || "");
+  // const [exam_code, setExamCode] = useState(location.state?.exam_code || "");
+  // const [student_name, setStudentName] = useState(location.state?.student_name || "");
+  // const [exam_link, setExamLink] = useState(location.state?.exam_link || "");
+  // const [prof_email, setProfEmail] = useState(location.state?.prof_email || "");
+  // const [student_email, setStudentEmail] = useState(location.state?.student_email || "");
   const [mins_left, setMinsLeft] = useState(location.state?.mins_left || 0);
   const [secs_left, setSecsLeft] = useState(location.state?.secs_left || 0);
+
+  // Initial state is derived via useState defaults above; no extra effect needed
   
   // State variables for proctoring flags
   const [face_not_visible, setFaceNotVisible] = useState(false);
@@ -40,41 +42,41 @@ function TestPage() {
     setMultipleFacesVisible(true);
   }
 
-  function sendLogsToServer(){
-    axios.post(`${API_BASE_URL}/api/logs/update`,{ // Updated
-            exam_code: exam_code,
-            student_name: student_name,
-            student_email: student_email,
-            key_press_count: key_press_count,
-            tab_change_count: tab_change_count,
-            mobile_found: mobile_phone_found,
-            face_not_visible: face_not_visible,
-            prohibited_object_found: prohibited_object_found,
-            multiple_faces_found: multiple_faces_visible,
-        })
-        .then(function (response){
-          console.log(response);
-        })
-        .catch(function (error){
-          console.log(error);
-        })
-    }
+  const sendLogsToServer = useCallback(() => {
+    axios.post(`${API_BASE_URL}/api/logs/update`, { // Updated
+      exam_code: location.state?.exam_code,
+      student_name: location.state?.student_name,
+      student_email: location.state?.student_email,
+      key_press_count: key_press_count,
+      tab_change_count: tab_change_count,
+      mobile_found: mobile_phone_found,
+      face_not_visible: face_not_visible,
+      prohibited_object_found: prohibited_object_found,
+      multiple_faces_found: multiple_faces_visible,
+    })
+      .then(function (response) {
+        console.log(response);
+      })
+      .catch(function (error) {
+        console.log(error);
+      });
+  }, [location.state?.exam_code, location.state?.student_name, location.state?.student_email, key_press_count, tab_change_count, mobile_phone_found, face_not_visible, prohibited_object_found, multiple_faces_visible]);
 
-    function getPreviousLogs(){
-        axios.get(`${API_BASE_URL}/api/logs/logByEmail?exam_code=${exam_code}&student_email=${student_email}`) // Updated
+    const getPreviousLogs = useCallback(() => {
+      axios.get(`${API_BASE_URL}/api/logs/logByEmail?exam_code=${location.state?.exam_code}&student_email=${location.state?.student_email}`) // Updated
         .then(function (response) {
-            console.log(response);
-            setKeyPressCount(parseInt(response.data.key_press_count));
-            setTabChangeCount(parseInt(response.data.tab_change_count));
-            setMobilePhoneFound(response.data.mobile_found);
-            setMultipleFacesVisible(response.data.multiple_faces_found);
-            setProhibitedObjectFound(response.data.prohibited_object_found);
-            setFaceNotVisible(response.data.face_not_visible);
+          console.log(response);
+          setKeyPressCount(parseInt(response.data.key_press_count));
+          setTabChangeCount(parseInt(response.data.tab_change_count));
+          setMobilePhoneFound(response.data.mobile_found);
+          setMultipleFacesVisible(response.data.multiple_faces_found);
+          setProhibitedObjectFound(response.data.prohibited_object_found);
+          setFaceNotVisible(response.data.face_not_visible);
         })
         .catch(function (err) {
-            console.log(err);
+          console.log(err);
         });
-    }
+    }, [location.state?.exam_code, location.state?.student_email]);
 
   // Event handlers
   const handleVisibilityChange = () => {
@@ -96,6 +98,22 @@ function TestPage() {
       swal("Prohibited Key Press", "Action has been Recorded", "error");
     }
   };
+
+    // Handle exam submission
+  const handleSubmit = useCallback(() => {
+    // Send final logs
+    sendLogsToServer();
+    
+    // Clean up event listeners immediately
+    document.removeEventListener('visibilitychange', handleVisibilityChange, false);
+    document.removeEventListener('contextmenu', handleContextMenu, false);
+    document.removeEventListener('keydown', handleKeyPress, false);
+    
+    swal("Exam Submitted", "Your exam has been submitted successfully", "success")
+      .then(() => {
+        navigate('/dashboard');
+      });
+  }, [sendLogsToServer, navigate]);
 
   // Setup event listeners and timer
   useEffect(() => {
@@ -185,26 +203,10 @@ function TestPage() {
       document.removeEventListener('keydown', handleKeyPress, false);
       clearInterval(timer);
     };
-  }, [mins_left, secs_left]);
-
-  // Handle exam submission
-  const handleSubmit = () => {
-    // Send final logs
-    sendLogsToServer();
-    
-    // Clean up event listeners immediately
-    document.removeEventListener('visibilitychange', handleVisibilityChange, false);
-    document.removeEventListener('contextmenu', handleContextMenu, false);
-    document.removeEventListener('keydown', handleKeyPress, false);
-    
-    swal("Exam Submitted", "Your exam has been submitted successfully", "success")
-      .then(() => {
-        navigate('/dashboard');
-      });
-  };
+  }, [mins_left, secs_left, getPreviousLogs, handleSubmit]);
 
   // Redirect if no exam data
-  if (!exam_code || !student_name) {
+  if (!location.state?.exam_code || !location.state?.student_name) {
     return <Navigate to="/dashboard" replace />;
   }
 
@@ -255,7 +257,7 @@ function TestPage() {
           WebkitTextFillColor: 'transparent',
           backgroundClip: 'text'
         }}>
-          {student_name} | Exam ID: {exam_code}
+          {location.state?.student_name} | Exam ID: {location.state?.exam_code}
         </h2>
       </div>
 
@@ -379,7 +381,7 @@ function TestPage() {
         </h4>
         
         <iframe
-          src={exam_link}
+          src={location.state?.exam_link}
           style={{
             width: '100%',
             height: '500px',

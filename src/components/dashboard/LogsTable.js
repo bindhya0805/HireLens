@@ -22,14 +22,7 @@ import FilterListIcon from '@mui/icons-material/FilterList';
 import axios from 'axios';
 import API_BASE_URL from "../../config/api";
 
-/**
- * Comparator function for descending sort
- * @param {Comparator} a 
- * @param {Comparator} b 
- * @param {String} orderBy asc or desc
- * @returns -1 if a>b, 1 if b>a 0 if equal
- */
-function descendingComparator(a, b, orderBy) {
+const descendingComparator = (a, b, orderBy) => {
   if (b[orderBy] < a[orderBy]) {
     return -1;
   }
@@ -39,20 +32,13 @@ function descendingComparator(a, b, orderBy) {
   return 0;
 }
 
-/**
- * Creates ascending and decending comparator
- * @param {String} order asc or desc
- * @param {*} orderBy 
- * @returns descendingComparator value (-1,0,1)
- */
-function getComparator(order, orderBy) {
+const getComparator = (order, orderBy) => {
   return order === 'desc'
     ? (a, b) => descendingComparator(a, b, orderBy)
     : (a, b) => -descendingComparator(a, b, orderBy);
 }
 
-// This function sorts an array given a comparator
-function stableSort(array, comparator) {
+const stableSort = (array, comparator) => {
   const stabilizedThis = array.map((el, index) => [el, index]);
   stabilizedThis.sort((a, b) => {
     const order = comparator(a[0], b[0]);
@@ -62,8 +48,6 @@ function stableSort(array, comparator) {
   return stabilizedThis.map((el) => el[0]);
 }
 
-// Array of the header cells of the table
-// each element is an object containing that header cell's properties
 const headCells = [
   { id: 's_no', numeric: false, disablePadding: false, label: 'S. No.' },
   { id: 'student_name', numeric: false, disablePadding: false, label: 'Name' },
@@ -76,18 +60,10 @@ const headCells = [
   { id: 'prohibited_object_found', numeric: false, disablePadding: false, label: 'Prohibited Object Found' },
 ];
 
-/**
- * Creates the Table Head
- * @param {Props} props 
- * @returns rendering component
- */
-function EnhancedTableHead(props) {
+const EnhancedTableHead = (props) => {
   const {
-    // onSelectAllClick,
     order,
     orderBy,
-    // numSelected,
-    // rowCount,
     onRequestSort,
   } = props;
   const createSortHandler = (property) => (event) => {
@@ -96,8 +72,7 @@ function EnhancedTableHead(props) {
 
   return (
     <TableHead>
-      <TableRow>
-        
+      <TableRow>        
         {headCells.map((headCell) => (
           <TableCell
             key={headCell.id}
@@ -125,7 +100,6 @@ function EnhancedTableHead(props) {
 }
 
 EnhancedTableHead.propTypes = {
-  // Remove this line: classes: PropTypes.object.isRequired,
   numSelected: PropTypes.number.isRequired,
   onRequestSort: PropTypes.func.isRequired,
   onSelectAllClick: PropTypes.func.isRequired,
@@ -190,12 +164,7 @@ EnhancedTableToolbar.propTypes = {
   numSelected: PropTypes.number.isRequired,
 };
 
-/**
- * This function is the main function of this file
- * It creates the whole table
- * @returns renders the table
- */
-export default function LogsTable(props) {
+export const LogsTable = (props) => {
   const [exam_code, setExamCode] = React.useState("");
   const [visibility, setVisibility] = React.useState(false);
   const [error_text, setErrorText] = React.useState("");
@@ -203,20 +172,12 @@ export default function LogsTable(props) {
   const [orderBy, setOrderBy] = React.useState('company');
   const [selected, setSelected] = React.useState([]);
   const [page, setPage] = React.useState(0);
-  const [dense, setDense] = React.useState(false);
   const [rowsPerPage, setRowsPerPage] = React.useState(5);
   const [rows,setRows]=React.useState([]);
   const [TableData,setTableData]=React.useState([]);
   const [searched, setSearched] = React.useState("");
 
-
-  /**
-   * Gets student logs from the server using the exam code and professor's email
-   * and updates the table
-   * 
-   */
   const getData = async () => {
-    // Validate exam code before making API calls
     if (!exam_code.trim()) {
       setErrorText("Please enter an exam code");
       setVisibility(false);
@@ -226,18 +187,15 @@ export default function LogsTable(props) {
     }
 
     try {
-      // Check if exam code is valid and it is one of professor's exams
       const examResponse = await axios.get(`${API_BASE_URL}/api/exams/examsByProf?exam_code=${exam_code}&prof_email=${props.prof_email}`); // Updated
       console.log(examResponse);
       
       const response = await axios.post(`${API_BASE_URL}/api/logs/allData`, { exam_code: exam_code }); // Updated
     
-      // Clear any previous errors
       setErrorText("");
       setVisibility(true);
       
       const curr_logs = [];
-      // Loop over the response and store it in the state
       for (let i = 0; i < response.data.length; i++) {
         const obj = {
           s_no: i + 1,
@@ -262,14 +220,13 @@ export default function LogsTable(props) {
       } else {
         setErrorText("An error occurred while fetching data");
       }
-      // Clear table and make it invisible
       setVisibility(false);
       setTableData([]);
       setRows([]);
     }
   };
 
-  const handleRequestSort = (event, property) => {
+  const handleRequestSort = (_event, property) => {
     const isAsc = orderBy === property && order === 'asc';
     setOrder(isAsc ? 'desc' : 'asc');
     setOrderBy(property);
@@ -284,7 +241,7 @@ export default function LogsTable(props) {
     setSelected([]);
   };
 
-  const handleChangePage = (event, newPage) => {
+  const handleChangePage = (_event, newPage) => {
     setPage(newPage);
   };
 
@@ -292,33 +249,18 @@ export default function LogsTable(props) {
     setRowsPerPage(parseInt(event.target.value, 10));
     setPage(0);
   };
-  
-  /**
-   * Filters rows based on the search string present in name or email of the student
-   * @param {String} searchVal 
-   */
+
   const requestSearch = (searchVal) => {
     setSearched(searchVal);
     
     const filteredRows = TableData.filter((row) => {
-      // for each row of data check if name or email contains the search string
       return row.student_name.toLowerCase().includes(searchVal.toLowerCase()) || 
              row.student_email.toLowerCase().includes(searchVal.toLowerCase());
     });
     
     setRows(filteredRows);
   };
-  
-  /**
-   * Cancels the search and sets the whole table to original position
-   */
-  // const cancelSearch = () => {
-  //   setSearched("");
-  //   setRows(TableData); // Reset to original data instead of calling requestSearch
-  // };
-  const isSelected = (company) => selected.indexOf(company) !== -1;
   const emptyRows = rowsPerPage - Math.min(rowsPerPage, rows.length - page * rowsPerPage);
-  // const formatValue = (value) => value.toFixed(0);
 
   return (
     <Box sx={{ width: '100%' }}>
@@ -467,7 +409,7 @@ export default function LogsTable(props) {
               <Table
                 sx={{ minWidth: 750 }}
                 aria-labelledby="tableTitle"
-                size={dense ? 'small' : 'medium'}
+                size={'medium'}
               >
                 <EnhancedTableHead
                   numSelected={selected.length}
@@ -481,7 +423,6 @@ export default function LogsTable(props) {
                   {stableSort(rows, getComparator(order, orderBy))
                     .slice(page * rowsPerPage, page * rowsPerPage + rowsPerPage)
                     .map((row, index) => {
-                      // const isItemSelected = isSelected(row.company);
                       const labelId = `enhanced-table-checkbox-${index}`;
 
                       return (
@@ -575,7 +516,7 @@ export default function LogsTable(props) {
                       );
                     })}
                   {emptyRows > 0 && (
-                    <TableRow style={{ height: (dense ? 33 : 53) * emptyRows }}>
+                    <TableRow style={{ height: (53) * emptyRows }}>
                       <TableCell colSpan={9} />
                     </TableRow>
                   )}
