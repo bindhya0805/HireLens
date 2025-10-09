@@ -118,11 +118,11 @@ class Landing extends Component {
       <div style={landingContainerStyle}>
         <div style={landingContentStyle}>
           <h1 style={landingTitleStyle}>
-            <span style={brandTextStyle}>Proctor</span> your online exams with{" "}
-            <span style={appNameStyle}>Procto</span> and ensure cheating free exams!
+            <span style={brandTextStyle}>Proctor</span> your online interviews with{" "}
+            <span style={appNameStyle}>HireLens</span> and ensure cheating free interviews!
           </h1>
           <p style={landingSubtitleStyle}>
-            Create an exam, share unique code with candidates and monitor cheating attempts in real time from the dashboard. It's 
+            Create an interview exam, share unique code with candidates and monitor cheating attempts in real time from the dashboard. It's 
             that simple!
           </p>
           <div style={landingButtonsStyle}>

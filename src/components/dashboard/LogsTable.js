@@ -82,7 +82,14 @@ const headCells = [
  * @returns rendering component
  */
 function EnhancedTableHead(props) {
-  const { onSelectAllClick, order, orderBy, numSelected, rowCount, onRequestSort } = props;
+  const {
+    // onSelectAllClick,
+    order,
+    orderBy,
+    // numSelected,
+    // rowCount,
+    onRequestSort,
+  } = props;
   const createSortHandler = (property) => (event) => {
     onRequestSort(event, property);
   };
@@ -305,13 +312,13 @@ export default function LogsTable(props) {
   /**
    * Cancels the search and sets the whole table to original position
    */
-  const cancelSearch = () => {
-    setSearched("");
-    setRows(TableData); // Reset to original data instead of calling requestSearch
-  };
+  // const cancelSearch = () => {
+  //   setSearched("");
+  //   setRows(TableData); // Reset to original data instead of calling requestSearch
+  // };
   const isSelected = (company) => selected.indexOf(company) !== -1;
   const emptyRows = rowsPerPage - Math.min(rowsPerPage, rows.length - page * rowsPerPage);
-  const formatValue = (value) => value.toFixed(0);
+  // const formatValue = (value) => value.toFixed(0);
 
   return (
     <Box sx={{ width: '100%' }}>
@@ -474,7 +481,7 @@ export default function LogsTable(props) {
                   {stableSort(rows, getComparator(order, orderBy))
                     .slice(page * rowsPerPage, page * rowsPerPage + rowsPerPage)
                     .map((row, index) => {
-                      const isItemSelected = isSelected(row.company);
+                      // const isItemSelected = isSelected(row.company);
                       const labelId = `enhanced-table-checkbox-${index}`;
 
                       return (

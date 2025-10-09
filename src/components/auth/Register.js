@@ -180,12 +180,12 @@ function Register({ registerUser, auth, errors }) {
     });
   };
 
-  const onToggle = (e) => {
-    setFormData({
-      ...formData,
-      [e.target.id]: !formData.userType
-    });
-  };
+  // const onToggle = (e) => {
+  //   setFormData({
+  //     ...formData,
+  //     [e.target.id]: !formData.userType
+  //   });
+  // };
 
   const onSubmit = (e) => {
     e.preventDefault();

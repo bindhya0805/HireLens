@@ -1,7 +1,5 @@
-import React from 'react';
 import { useState, useEffect } from 'react';
 import Detection from './Object_Detection';
-import { Button } from '@mui/material';
 import swal from 'sweetalert';
 import { Navigate, useNavigate, useLocation } from "react-router-dom";
 import axios from 'axios';
