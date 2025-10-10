@@ -17,6 +17,7 @@
     "ajv-keywords": "^5.1.0",
     "axios": "^1.6.0",
     "classnames": "^2.3.2",
+    "cookies-next": "^6.1.0",
     "date-fns": "^2.30.0",
     "detectrtc": "^1.4.1",
     "is-empty": "^1.2.0",

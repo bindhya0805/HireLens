@@ -19,8 +19,7 @@ import IconButton from '@mui/material/IconButton';
 import Tooltip from '@mui/material/Tooltip';
 import DeleteIcon from '@mui/icons-material/Delete';
 import FilterListIcon from '@mui/icons-material/FilterList';
-import axios from 'axios';
-import API_BASE_URL from "../../config/api";
+import API from '../../actions/axios';
 
 const descendingComparator = (a, b, orderBy) => {
   if (b[orderBy] < a[orderBy]) {
@@ -186,11 +185,8 @@ export const LogsTable = (props) => {
       return;
     }
 
-    try {
-      const examResponse = await axios.get(`${API_BASE_URL}/api/exams/examsByProf?exam_code=${exam_code}&prof_email=${props.prof_email}`); // Updated
-      console.log(examResponse);
-      
-      const response = await axios.post(`${API_BASE_URL}/api/logs/allData`, { exam_code: exam_code }); // Updated
+    try {      
+      const response = await API.post(`/api/logs/allData`, { exam_code: exam_code });
     
       setErrorText("");
       setVisibility(true);

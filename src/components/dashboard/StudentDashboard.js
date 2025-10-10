@@ -4,9 +4,8 @@ import TextField from '@mui/material/TextField';
 import { connect } from "react-redux";
 import { logoutUser } from "../../actions/authActions";
 import { useNavigate } from "react-router-dom";
-import axios from "axios";
 import moment from "moment";
-import API_BASE_URL from "../../config/api";
+import API from "../../actions/axios";
 
 function StudentDashboard(props) {
 
@@ -98,7 +97,7 @@ function StudentDashboard(props) {
     function checkExamCode(){
 
         // send exam code to server
-        axios.get(`${API_BASE_URL}/api/exams/examByCode?exam_code=${exam_code}`)
+        API.get(`/api/exams/examByCode?exam_code=${exam_code}`)
         .then(function (response) {
             // if exam code is right
             console.log(response);
@@ -200,7 +199,7 @@ function StudentDashboard(props) {
                 </h1>
                 
                 <p style={{color: '#666666', fontSize: '1.1rem', marginBottom: '30px', fontWeight: '400'}}>
-                    Please enter the Exam Code to start the exam
+                    Please enter the Interview Code to start
                 </p>
                 
                 <div style={{
@@ -211,25 +210,17 @@ function StudentDashboard(props) {
                 }}>
                     <TextField
                         autoFocus
-                        variant="outlined"
+                        margin="dense"
+                        variant="standard"
                         id="exam_code"
                         label="Exam Code"
                         type="text"
+                        fullWidth
                         required={true}
                         value={exam_code}
                         onChange={(e)=>setExamCode(e.target.value)}
-                        style={{
-                            width: '300px',
-                            backgroundColor: 'rgba(255, 255, 255, 0.9)'
-                        }}
-                        InputProps={{
-                            style: {
-                                borderRadius: '12px',
-                                fontSize: '16px'
-                            }
-                        }}
-                    />
-                    
+                        placeholder="e.g., Interview Level 1"
+                    />                    
                     <div style={{
                         display: 'flex',
                         flexDirection: 'row',
@@ -259,29 +250,6 @@ function StudentDashboard(props) {
                             }}
                         >
                             Start Exam
-                        </button>
-                        
-                        <button
-                            className="student-button-pseudo"
-                            onClick={props.logoutUser}
-                            style={{
-                                padding: '15px 30px',
-                                background: 'linear-gradient(45deg, #000000, #2d2d2d)',
-                                border: 'none',
-                                borderRadius: '12px',
-                                color: 'white',
-                                fontSize: '16px',
-                                fontWeight: '600',
-                                cursor: 'pointer',
-                                transition: 'all 0.3s ease',
-                                textTransform: 'uppercase',
-                                letterSpacing: '1px',
-                                minWidth: '200px',
-                                position: 'relative',
-                                overflow: 'hidden'
-                            }}
-                        >
-                            Logout
                         </button>
                     </div>
                     

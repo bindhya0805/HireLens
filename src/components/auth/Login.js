@@ -153,6 +153,7 @@ function Login({ loginUser, auth, errors }) {
 
   const onSubmit = (e) => {
     e.preventDefault();
+    if (auth.loading) return; // prevent double submits while loading
     const userData = {
       email: formData.email,
       password: formData.password
@@ -303,6 +304,7 @@ function Login({ loginUser, auth, errors }) {
           <button
             type="submit"
             className="login-button-pseudo"
+            disabled={auth.loading}
             style={{
               width: '100%',
               padding: '15px',
@@ -318,10 +320,22 @@ function Login({ loginUser, auth, errors }) {
               textTransform: 'uppercase',
               letterSpacing: '1px',
               position: 'relative',
-              overflow: 'hidden'
+              overflow: 'hidden',
+              opacity: auth.loading ? 0.8 : 1
             }}
           >
-            Login
+            {auth.loading ? (
+              <span style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>
+                <img
+                  src="/icons/loading-circle.svg"
+                  alt="Loading"
+                  style={{ width: 20, height: 20, marginRight: 8 }}
+                />
+                Logging in...
+              </span>
+            ) : (
+              'Login'
+            )}
           </button>
         </form>
       </div>

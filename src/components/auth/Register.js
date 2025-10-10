@@ -189,6 +189,7 @@ function Register({ registerUser, auth, errors }) {
 
   const onSubmit = (e) => {
     e.preventDefault();
+    if (auth.loading) return; // prevent double submit while loading
     const newUser = {
       name: formData.name,
       email: formData.email,
@@ -422,6 +423,7 @@ function Register({ registerUser, auth, errors }) {
           <button
             type="submit"
             className="register-button-pseudo"
+            disabled={auth.loading}
             style={{
               width: '100%',
               padding: '15px',
@@ -437,10 +439,22 @@ function Register({ registerUser, auth, errors }) {
               textTransform: 'uppercase',
               letterSpacing: '1px',
               position: 'relative',
-              overflow: 'hidden'
+              overflow: 'hidden',
+              opacity: auth.loading ? 0.8 : 1
             }}
           >
-            Sign Up
+            {auth.loading ? (
+              <span style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>
+                <img
+                  src="/icons/loading-circle.svg"
+                  alt="Loading"
+                  style={{ width: 20, height: 20, marginRight: 8 }}
+                />
+                Signing up...
+              </span>
+            ) : (
+              'Sign Up'
+            )}
           </button>
         </form>
       </div>

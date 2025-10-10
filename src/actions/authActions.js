@@ -1,89 +1,76 @@
-import axios from "axios";
 import setAuthToken from "../utils/setAuthToken";
 import {jwtDecode} from "jwt-decode";
-import API_BASE_URL from "../config/api"; // Add this import
 import {
   GET_ERRORS,
   SET_CURRENT_USER,
-  USER_LOADING
+  USER_LOADING,
+  USER_LOADING_DONE
 } from "./types";
+import API from "./axios";
 
-/**
- * Registers the user by calling an API to the backend, dispatches errors 
- * if any
- * 
- * @param {Object} userData 
- * @param {Function} navigate // Updated comment
- * 
- */
-export const registerUser = (userData, navigate) => dispatch => {
-  axios
-    .post(`${API_BASE_URL}/api/users/register`, userData) // Updated
-    .then(res => navigate("/login"))
-    .catch(err =>
+export const registerUser = (userData, navigate) => 
+  async (dispatch) => {
+    try {
+      dispatch(setUserLoading());
+      const response = await API.post('/api/users/register', userData);
+      
+      if (response.status === 200) {
+        dispatch({ type: USER_LOADING_DONE });
+        navigate("/login");
+      } else {
+        dispatch({
+          type: GET_ERRORS,
+          payload: response.data
+        });
+      }
+    } catch (error) {
       dispatch({
         type: GET_ERRORS,
-        payload: err.response ? err.response.data : { message: "Network error or server unavailable" }
-      })
-    );
-};
+        payload: error.response?.data || { message: 'Registration failed' }
+      });
+      dispatch({ type: USER_LOADING_DONE });
+    }
+  };
 
-/**
- * Logs in the user by calling API to the backend, recieves token, decodes
- * it using jwt_decode, saves token to local storage and auth headers, sets current user
- * 
- * @param {Object} userData 
- * 
- */
-export const loginUser = userData => dispatch => {
-  axios
-    .post(`${API_BASE_URL}/api/users/login`, userData) // Updated
-    .then(res => {
-      const { token } = res.data;
-      // Set token to localStorage
+export const loginUser = (userData) => async (dispatch) => {
+  dispatch(setUserLoading());
+  try {
+    const response = await API.post('/api/users/login', userData);
+    if (response.status === 200) {
+      const { token } = response.data;
       localStorage.setItem("jwtToken", token);
-      // Set token to Auth header
       setAuthToken(token);
-      // Decode token to get user data
       const decoded = jwtDecode(token);
-      // Set current user
       dispatch(setCurrentUser(decoded));
-    })
-    .catch(err =>
+    } else {
       dispatch({
         type: GET_ERRORS,
-        payload: err.response ? err.response.data : { message: "Network error or server unavailable" }
-      })
-    );
+        payload: response.data
+      });
+    }
+  } catch (error) {
+    dispatch({
+      type: GET_ERRORS,
+      payload: error.response?.data || { message: 'Login failed' }
+    });
+  }
 };
 
-// Set logged in user
 export const setCurrentUser = decoded => {
-
   return {
     type: SET_CURRENT_USER,
     payload: decoded
   };
 };
 
-
-// User loading
 export const setUserLoading = () => {
   return {
     type: USER_LOADING
   };
 };
 
-/**
- * Logs out the user by deleting the JWT Token, removing it from header and
- * setting current user to empty
- * 
- */
 export const logoutUser = () => dispatch => {
-  // Remove token from local storage
   localStorage.removeItem("jwtToken");
-  // Remove auth header for future requests
   setAuthToken(false);
-  // Set current user to empty object {} which will set isAuthenticated to false
   dispatch(setCurrentUser({}));
 };

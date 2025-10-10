@@ -1,6 +1,6 @@
 import React from "react";
 import { useDispatch, useSelector } from "react-redux";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useLocation } from "react-router-dom";
 import { logoutUser } from "../../actions/authActions";
 
 export default function Navbar() {
@@ -57,8 +57,11 @@ export default function Navbar() {
 
   const dispatch = useDispatch();
   const navigate = useNavigate();
+  const location = useLocation();
   const isAuthenticated = useSelector(state => state?.auth?.isAuthenticated);
   const user = useSelector(state => state?.auth?.user);
+
+  const isTestRoute = location?.pathname === '/test';
 
   const handleLogout = () => {
     dispatch(logoutUser());
@@ -181,13 +184,15 @@ export default function Navbar() {
                   Create Exam
                 </button>
               )}
-              <button
-                className="prof-button-pseudo"
-                onClick={handleLogout}
-                style={logoutBtnStyle}
-              >
-                Logout
-              </button>
+              {!isTestRoute && (
+                <button
+                  className="prof-button-pseudo"
+                  onClick={handleLogout}
+                  style={logoutBtnStyle}
+                >
+                  Logout
+                </button>
+              )}
             </div>
           )}
         </div>

@@ -15,8 +15,7 @@ import { logoutUser } from "../../actions/authActions";
 import { LogsTable } from "./LogsTable.js"
 import { connect } from "react-redux";
 import { useLocation, useNavigate } from "react-router-dom";
-import axios from "axios";
-import API_BASE_URL from "../../config/api";
+import API from "../../actions/axios.js";
 
 function ProfDashboard(props) {
   const location = useLocation();
@@ -338,7 +337,7 @@ function ProfDashboard(props) {
         return;
       }
       
-      axios.post(`${API_BASE_URL}/api/exams/createExam`, {
+      API.post(`/api/exams/createExam`, {
           name: name,
           exam_link: exam_link,
           date_time_start: date_time_start,
