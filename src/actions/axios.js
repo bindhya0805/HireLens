@@ -1,5 +1,4 @@
 import axios from 'axios';
-import { getCookie } from 'cookies-next';
 import API_BASE_URL from '../config/api';
 
 const API = axios.create({
@@ -8,8 +7,8 @@ const API = axios.create({
 
 API.interceptors.request.use(
     (req) => {
-        const token = getCookie('token') ;
-        req.headers.Authorization = token && `Bearer ${token}`;
+        const token = localStorage.getItem('jwtToken') ;
+        req.headers.Authorization = token && `${token}`;
 
         return req;
     },

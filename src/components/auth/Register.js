@@ -1,11 +1,14 @@
 import React, { useState, useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import PropTypes from "prop-types";
-import { connect } from "react-redux";
+import { useSelector, useDispatch } from "react-redux";
 import { registerUser } from "../../actions/authActions";
 
-function Register({ registerUser, auth, errors }) {
+const Register = () => {
   const navigate = useNavigate();
+  const dispatch = useDispatch();
+  const auth = useSelector(state => state.auth);
+  const errors = useSelector(state => state.errors);
+  
   const [formData, setFormData] = useState({
     name: "",
     email: "",
@@ -14,6 +17,10 @@ function Register({ registerUser, auth, errors }) {
     userType: false,
     errors: {}
   });
+
+  // Password visibility states
+  const [showPassword, setShowPassword] = useState(false);
+  const [showPassword2, setShowPassword2] = useState(false);
 
   useEffect(() => {
     if (auth.isAuthenticated) {
@@ -43,6 +50,17 @@ function Register({ registerUser, auth, errors }) {
           transform: translateY(0);
         }
       }
+
+      /* Hide Edge's built-in password reveal button */
+      input[type="password"]::-ms-reveal {
+        display: none !important;
+      }
+
+      /* Hide Edge's built-in clear button as well */
+      input[type="text"]::-ms-clear,
+      input[type="password"]::-ms-clear {
+        display: none !important;
+      }
       
       .register-container-pseudo::before {
         content: '';
@@ -51,9 +69,9 @@ function Register({ registerUser, auth, errors }) {
         left: 0;
         right: 0;
         bottom: 0;
-        background: radial-gradient(circle at 20% 80%, #00d4aa 0%, transparent 50%),
-                    radial-gradient(circle at 80% 20%, #00a8ff 0%, transparent 50%);
-        opacity: 0.1;
+        background: radial-gradient(circle at 20% 80%, #06b6d4 0%, transparent 50%),
+                    radial-gradient(circle at 80% 20%, #6366f1 0%, transparent 50%);
+        opacity: 0.12;
         z-index: 1;
       }
       
@@ -65,8 +83,8 @@ function Register({ registerUser, auth, errors }) {
         right: 0;
         bottom: 0;
         background-image: 
-          linear-gradient(rgba(0, 212, 170, 0.03) 1px, transparent 1px),
-          linear-gradient(90deg, rgba(0, 212, 170, 0.03) 1px, transparent 1px);
+          linear-gradient(rgba(6, 182, 212, 0.04) 1px, transparent 1px),
+          linear-gradient(90deg, rgba(99, 102, 241, 0.04) 1px, transparent 1px);
         background-size: 50px 50px;
         z-index: 1;
       }
@@ -78,7 +96,7 @@ function Register({ registerUser, auth, errors }) {
         left: -100%;
         width: 100%;
         height: 100%;
-        background: linear-gradient(90deg, transparent, rgba(0, 212, 170, 0.3), transparent);
+        background: linear-gradient(90deg, transparent, rgba(6, 182, 212, 0.35), transparent);
         transition: left 0.5s;
       }
       
@@ -87,9 +105,8 @@ function Register({ registerUser, auth, errors }) {
       }
       
       .register-button-pseudo:hover {
-        transform: translateY(-2px);
-        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
-        background: linear-gradient(45deg, #2d2d2d, #000000) !important;
+        transform: translateY(-1px);
+        box-shadow: 0 12px 30px rgba(0, 0, 0, 0.25);
       }
       
       .register-button-pseudo:active {
@@ -97,23 +114,55 @@ function Register({ registerUser, auth, errors }) {
       }
       
       .back-link-hover:hover {
-        color: #00d4aa;
+        color: #06b6d4;
       }
       
       .login-link-hover:hover {
-        color: #00d4aa;
+        color: #06b6d4;
         text-decoration: underline;
       }
       
       .input-field-focus:focus {
-        border-color: #00d4aa;
+        border-color: #06b6d4;
         background: #ffffff;
         transform: translateY(-2px);
-        box-shadow: 0 8px 25px rgba(0, 212, 170, 0.15);
+        box-shadow: 0 8px 25px rgba(6, 182, 212, 0.25);
+      }
+
+      .password-toggle-btn {
+        background: none;
+        border: none;
+        cursor: pointer;
+        padding: 8px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: #666666;
+        transition: color 0.3s ease;
+      }
+
+      .password-toggle-btn:hover {
+        color: #06b6d4;
+      }
+
+      .password-input-container {
+        position: relative;
+        display: flex;
+        align-items: center;
+      }
+
+      .password-input-field {
+        padding-right: 45px !important;
+      }
+
+      .eye-icon {
+        position: absolute;
+        right: 12px;
+        z-index: 10;
       }
       
       .register-switch input[type="checkbox"]:checked + .register-lever {
-        background-color: #00d4aa;
+        background-color: #06b6d4;
       }
       
       .register-switch input[type="checkbox"]:checked + .register-lever:after {
@@ -180,6 +229,14 @@ function Register({ registerUser, auth, errors }) {
     });
   };
 
+  const togglePasswordVisibility = () => {
+    setShowPassword(!showPassword);
+  };
+
+  const togglePassword2Visibility = () => {
+    setShowPassword2(!showPassword2);
+  };
+
   // const onToggle = (e) => {
   //   setFormData({
   //     ...formData,
@@ -197,14 +254,14 @@ function Register({ registerUser, auth, errors }) {
       password2: formData.password2,
       userType: formData.userType,
     };
-    registerUser(newUser, navigate);
+    dispatch(registerUser(newUser, navigate));
   };
 
   return (
     <div 
       className="register-container-pseudo responsive-container" 
       style={{
-        background: 'linear-gradient(135deg, #1a1a1a 0%, #2d2d2d 50%, #000000 100%)',
+        background: 'linear-gradient(135deg, #0b1020 0%, #0e1a2b 45%, #0a1420 100%)',
         minHeight: '100vh',
         display: 'flex',
         alignItems: 'center',
@@ -217,12 +274,12 @@ function Register({ registerUser, auth, errors }) {
       <div 
         className="register-card-pseudo responsive-card" 
         style={{
-          background: 'rgba(255, 255, 255, 0.95)',
-          backdropFilter: 'blur(20px)',
+          background: 'rgba(255, 255, 255, 0.96)',
+          backdropFilter: 'blur(24px)',
           borderRadius: '20px',
           padding: '40px',
-          boxShadow: '0 20px 40px rgba(0, 0, 0, 0.3), 0 0 0 1px rgba(255, 255, 255, 0.1)',
-          border: '1px solid rgba(0, 0, 0, 0.1)',
+          boxShadow: '0 20px 40px rgba(0, 0, 0, 0.25), 0 0 0 1px rgba(255, 255, 255, 0.12)',
+          border: '1px solid rgba(6, 182, 212, 0.12)',
           width: '100%',
           maxWidth: '500px',
           color: '#1a1a1a',
@@ -237,7 +294,7 @@ function Register({ registerUser, auth, errors }) {
           style={{
             display: 'inline-flex',
             alignItems: 'center',
-            color: '#666666',
+            color: '#9ca3af',
             textDecoration: 'none',
             transition: 'color 0.3s ease',
             fontWeight: '500'
@@ -251,14 +308,14 @@ function Register({ registerUser, auth, errors }) {
           <h1 
             className="responsive-title" 
             style={{
-              fontSize: '2.5rem',
+              fontSize: '2.6rem',
               fontWeight: '700',
               marginBottom: '10px',
-              background: 'linear-gradient(45deg, #000000, #2d2d2d, #00d4aa)',
+              background: 'linear-gradient(45deg, #0b1020, #0e1a2b, #06b6d4)',
               WebkitBackgroundClip: 'text',
               WebkitTextFillColor: 'transparent',
               backgroundClip: 'text',
-              fontFamily: 'Roboto, monospace'
+              fontFamily: 'Inter, system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, Noto Sans, sans-serif'
             }}
           >
             Create Account
@@ -280,18 +337,24 @@ function Register({ registerUser, auth, errors }) {
           </p>
         </div>
         
-        <form style={{marginTop: '30px'}} noValidate onSubmit={onSubmit}>
+        <form style={{marginTop: '30px'}} noValidate onSubmit={onSubmit} autoComplete="off">
+          {/* Hidden input to prevent autofill */}
+          <input type="text" name="hidden" autoComplete="off" style={{display: 'none'}} />
+          
           <div style={{position: 'relative', marginBottom: '25px'}}>
             <input
               onChange={onChange}
               value={formData.name}
               id="name"
               type="text"
+              name="fakenameremembered"
               placeholder="Enter your full name"
               className="input-field-focus"
+              autoComplete="off"
               style={{
                 width: '100%',
                 paddingLeft: '15px',
+                height: '50px',
                 background: formData.errors.name ? 'rgba(255, 71, 87, 0.05)' : '#f8f9fa',
                 border: `2px solid ${formData.errors.name ? '#ff4757' : '#e9ecef'}`,
                 borderRadius: '12px',
@@ -299,7 +362,8 @@ function Register({ registerUser, auth, errors }) {
                 fontSize: '16px',
                 transition: 'all 0.3s ease',
                 outline: 'none',
-                fontFamily: 'Roboto, sans-serif'
+                fontFamily: 'Roboto, sans-serif',
+                boxSizing: 'border-box'
               }}
             />
             {formData.errors.name && (
@@ -315,11 +379,14 @@ function Register({ registerUser, auth, errors }) {
               value={formData.email}
               id="email"
               type="email"
+              name="fakeemailremembered"
               placeholder="Enter your email"
               className="input-field-focus"
+              autoComplete="off"
               style={{
                 width: '100%',
                 paddingLeft: '15px',
+                height: '50px',
                 background: formData.errors.email ? 'rgba(255, 71, 87, 0.05)' : '#f8f9fa',
                 border: `2px solid ${formData.errors.email ? '#ff4757' : '#e9ecef'}`,
                 borderRadius: '12px',
@@ -327,7 +394,8 @@ function Register({ registerUser, auth, errors }) {
                 fontSize: '16px',
                 transition: 'all 0.3s ease',
                 outline: 'none',
-                fontFamily: 'Roboto, sans-serif'
+                fontFamily: 'Roboto, sans-serif',
+                boxSizing: 'border-box'
               }}
             />
             {formData.errors.email && (
@@ -338,26 +406,55 @@ function Register({ registerUser, auth, errors }) {
           </div>
           
           <div style={{position: 'relative', marginBottom: '25px'}}>
-            <input
-              onChange={onChange}
-              value={formData.password}
-              id="password"
-              type="password"
-              placeholder="Enter your password"
-              className="input-field-focus"
-              style={{
-                width: '100%',
-                paddingLeft: '15px',
-                background: formData.errors.password ? 'rgba(255, 71, 87, 0.05)' : '#f8f9fa',
-                border: `2px solid ${formData.errors.password ? '#ff4757' : '#e9ecef'}`,
-                borderRadius: '12px',
-                color: '#1a1a1a',
-                fontSize: '16px',
-                transition: 'all 0.3s ease',
-                outline: 'none',
-                fontFamily: 'Roboto, sans-serif'
-              }}
-            />
+            <div className="password-input-container">
+              <input
+                onChange={onChange}
+                value={formData.password}
+                id="password"
+                type={showPassword ? "text" : "password"}
+                name="fakepasswordremembered"
+                placeholder="Enter your password"
+                className="input-field-focus password-input-field"
+                autoComplete="new-password"
+                style={{
+                  width: '100%',
+                  paddingLeft: '15px',
+                  height: '50px',
+                  background: formData.errors.password ? 'rgba(255, 71, 87, 0.05)' : '#f8f9fa',
+                  border: `2px solid ${formData.errors.password ? '#ff4757' : '#e9ecef'}`,
+                  borderRadius: '12px',
+                  color: '#1a1a1a',
+                  fontSize: '16px',
+                  transition: 'all 0.3s ease',
+                  outline: 'none',
+                  fontFamily: 'Roboto, sans-serif',
+                  boxSizing: 'border-box'
+                }}
+              />
+              <button
+                type="button"
+                className="password-toggle-btn eye-icon"
+                onClick={togglePasswordVisibility}
+                style={{
+                  background: 'none',
+                  border: 'none',
+                  cursor: 'pointer',
+                  padding: '8px',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  color: '#666666',
+                  transition: 'color 0.3s ease',
+                  position: 'absolute',
+                  right: '12px',
+                  zIndex: 10
+                }}
+              >
+                <i className="material-icons" style={{fontSize: '20px'}}>
+                  {showPassword ? 'visibility_off' : 'visibility'}
+                </i>
+              </button>
+            </div>
             {formData.errors.password && (
               <span style={{color: '#ff4757', fontSize: '14px', marginTop: '5px', display: 'block'}}>
                 {formData.errors.password}
@@ -366,26 +463,55 @@ function Register({ registerUser, auth, errors }) {
           </div>
 
           <div style={{position: 'relative', marginBottom: '25px'}}>
-            <input
-              onChange={onChange}
-              value={formData.password2}
-              id="password2"
-              type="password"
-              placeholder="Confirm your password"
-              className="input-field-focus"
-              style={{
-                width: '100%',
-                paddingLeft: '15px',
-                background: formData.errors.password2 ? 'rgba(255, 71, 87, 0.05)' : '#f8f9fa',
-                border: `2px solid ${formData.errors.password2 ? '#ff4757' : '#e9ecef'}`,
-                borderRadius: '12px',
-                color: '#1a1a1a',
-                fontSize: '16px',
-                transition: 'all 0.3s ease',
-                outline: 'none',
-                fontFamily: 'Roboto, sans-serif'
-              }}
-            />
+            <div className="password-input-container">
+              <input
+                onChange={onChange}
+                value={formData.password2}
+                id="password2"
+                type={showPassword2 ? "text" : "password"}
+                name="fakepassword2remembered"
+                placeholder="Confirm your password"
+                className="input-field-focus password-input-field"
+                autoComplete="new-password"
+                style={{
+                  width: '100%',
+                  paddingLeft: '15px',
+                  height: '50px',
+                  background: formData.errors.password2 ? 'rgba(255, 71, 87, 0.05)' : '#f8f9fa',
+                  border: `2px solid ${formData.errors.password2 ? '#ff4757' : '#e9ecef'}`,
+                  borderRadius: '12px',
+                  color: '#1a1a1a',
+                  fontSize: '16px',
+                  transition: 'all 0.3s ease',
+                  outline: 'none',
+                  fontFamily: 'Roboto, sans-serif',
+                  boxSizing: 'border-box'
+                }}
+              />
+              <button
+                type="button"
+                className="password-toggle-btn eye-icon"
+                onClick={togglePassword2Visibility}
+                style={{
+                  background: 'none',
+                  border: 'none',
+                  cursor: 'pointer',
+                  padding: '8px',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  color: '#666666',
+                  transition: 'color 0.3s ease',
+                  position: 'absolute',
+                  right: '12px',
+                  zIndex: 10
+                }}
+              >
+                <i className="material-icons" style={{fontSize: '20px'}}>
+                  {showPassword2 ? 'visibility_off' : 'visibility'}
+                </i>
+              </button>
+            </div>
             {formData.errors.password2 && (
               <span style={{color: '#ff4757', fontSize: '14px', marginTop: '5px', display: 'block'}}>
                 {formData.errors.password2}
@@ -427,17 +553,16 @@ function Register({ registerUser, auth, errors }) {
             style={{
               width: '100%',
               padding: '15px',
-              background: 'linear-gradient(45deg, #000000, #2d2d2d)',
+              background: 'linear-gradient(90deg, #06b6d4, #00d4aa)',
               border: 'none',
               borderRadius: '12px',
-              color: 'white',
-              fontSize: '16px',
-              fontWeight: '600',
+              color: '#0b1020',
+              fontSize: '15px',
+              fontWeight: '700',
               cursor: 'pointer',
               transition: 'all 0.3s ease',
-              // marginTop: '20px',
               textTransform: 'uppercase',
-              letterSpacing: '1px',
+              letterSpacing: '0.08em',
               position: 'relative',
               overflow: 'hidden',
               opacity: auth.loading ? 0.8 : 1
@@ -460,20 +585,6 @@ function Register({ registerUser, auth, errors }) {
       </div>
     </div>
   );
-}
-
-Register.propTypes = {
-  registerUser: PropTypes.func.isRequired,
-  auth: PropTypes.object.isRequired,
-  errors: PropTypes.object.isRequired
 };
 
-const mapStateToProps = state => ({
-  auth: state.auth,
-  errors: state.errors
-});
-
-export default connect(
-  mapStateToProps,
-  { registerUser }
-)(Register);
+export default Register;

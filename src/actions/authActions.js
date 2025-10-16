@@ -1,4 +1,5 @@
 import setAuthToken from "../utils/setAuthToken";
+import M from "materialize-css";
 import {jwtDecode} from "jwt-decode";
 import {
   GET_ERRORS,
@@ -16,18 +17,20 @@ export const registerUser = (userData, navigate) =>
       
       if (response.status === 200) {
         dispatch({ type: USER_LOADING_DONE });
+        M.toast({ html: 'Registration successful. Please log in.', classes: 'rounded cyan darken-2', displayLength: 3000 });
         navigate("/login");
       } else {
-        dispatch({
-          type: GET_ERRORS,
-          payload: response.data
-        });
+        const msg = response?.data?.message || response?.data?.error || 'Registration failed';
+        dispatch({ type: GET_ERRORS, payload: response.data });
+        M.toast({ html: `Registration failed: ${msg}`, classes: 'rounded red darken-2', displayLength: 3500 });
       }
     } catch (error) {
-      dispatch({
-        type: GET_ERRORS,
-        payload: error.response?.data || { message: 'Registration failed' }
-      });
+      const errData = error.response?.data;
+      const msg = (typeof errData === 'string') 
+        ? errData 
+        : errData?.message || errData?.error || 'Registration failed';
+      dispatch({ type: GET_ERRORS, payload: errData || { message: 'Registration failed' } });
+      M.toast({ html: `Registration failed: ${msg}`, classes: 'rounded red darken-2', displayLength: 3500 });
       dispatch({ type: USER_LOADING_DONE });
     }
   };
@@ -42,17 +45,19 @@ export const loginUser = (userData) => async (dispatch) => {
       setAuthToken(token);
       const decoded = jwtDecode(token);
       dispatch(setCurrentUser(decoded));
+      M.toast({ html: 'Logged in successfully', classes: 'rounded cyan darken-2', displayLength: 2500 });
     } else {
-      dispatch({
-        type: GET_ERRORS,
-        payload: response.data
-      });
+      const msg = response?.data?.message || response?.data?.error || 'Login failed';
+      dispatch({ type: GET_ERRORS, payload: response.data });
+      M.toast({ html: `Login failed: ${msg}`, classes: 'rounded red darken-2', displayLength: 3500 });
     }
   } catch (error) {
-    dispatch({
-      type: GET_ERRORS,
-      payload: error.response?.data || { message: 'Login failed' }
-    });
+    const errData = error.response?.data;
+    const msg = (typeof errData === 'string') 
+      ? errData 
+      : errData?.message || errData?.error || 'Login failed';
+    dispatch({ type: GET_ERRORS, payload: errData || { message: 'Login failed' } });
+    M.toast({ html: `Login failed: ${msg}`, classes: 'rounded red darken-2', displayLength: 3500 });
   }
 };
 

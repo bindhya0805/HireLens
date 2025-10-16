@@ -14,10 +14,10 @@ export default function Navbar() {
   };
 
   const codeworkNavbarStyle = {
-    background: 'linear-gradient(135deg, #1a1a1a 0%, #2d2d2d 100%)',
-    boxShadow: '0 2px 20px rgba(0, 0, 0, 0.3)',
-    borderBottom: '1px solid rgba(0, 212, 170, 0.2)',
-    backdropFilter: 'blur(10px)',
+    background: 'linear-gradient(135deg, #0b1020 0%, #0e1a2b 45%, #0a1420 100%)',
+    boxShadow: '0 10px 30px rgba(0, 0, 0, 0.45)',
+    borderBottom: '1px solid rgba(6, 182, 212, 0.25)',
+    backdropFilter: 'blur(16px)',
     position: 'relative'
   };
 
@@ -32,16 +32,16 @@ export default function Navbar() {
 
   const logoutBtnStyle = {
     padding: '10px 20px',
-    background: 'linear-gradient(45deg, #000000, #2d2d2d)',
-    border: 'none',
+    background: 'transparent',
+    border: '2px solid rgba(255,255,255,0.25)',
     borderRadius: '12px',
-    color: 'white',
+    color: '#e5e7eb',
     fontSize: '14px',
-    fontWeight: '600',
+    fontWeight: '700',
     cursor: 'pointer',
-    transition: 'all 0.3s ease',
+    transition: 'transform 0.2s ease, box-shadow 0.2s ease, background 0.2s ease',
     textTransform: 'uppercase',
-    letterSpacing: '1px',
+    letterSpacing: '0.08em',
     minWidth: '120px',
     position: 'relative',
     overflow: 'hidden'
@@ -50,7 +50,7 @@ export default function Navbar() {
   const dividerStyle = {
     width: '2px',
     height: '40px',
-    background: 'linear-gradient(180deg, transparent 0%, rgba(0, 212, 170, 0.5) 25%, rgba(0, 212, 170, 0.8) 50%, rgba(0, 212, 170, 0.5) 75%, transparent 100%)',
+    background: 'linear-gradient(180deg, transparent 0%, rgba(6, 182, 212, 0.5) 25%, rgba(6, 182, 212, 0.8) 50%, rgba(6, 182, 212, 0.5) 75%, transparent 100%)',
     marginRight: '16px',
     borderRadius: '1px'
   };
@@ -83,16 +83,16 @@ export default function Navbar() {
         left: 0;
         right: 0;
         bottom: 0;
-        background: linear-gradient(90deg, 
-          transparent 0%, 
-          rgba(0, 212, 170, 0.05) 25%, 
-          rgba(0, 168, 255, 0.05) 75%, 
+        background: linear-gradient(90deg,
+          transparent 0%,
+          rgba(6, 182, 212, 0.07) 25%,
+          rgba(99, 102, 241, 0.06) 75%,
           transparent 100%);
         pointer-events: none;
       }
       
       .brand-logo-hover:hover {
-        color: #00d4aa !important;
+        color: #06b6d4 !important;
         transform: scale(1.02);
       }
       
@@ -100,6 +100,10 @@ export default function Navbar() {
         filter: brightness(0) invert(1) sepia(1) saturate(5) hue-rotate(140deg);
       }
       
+      .prof-button-pseudo:hover {
+        transform: translateY(-1px);
+      }
+
       @media (max-width: 768px) {
         .responsive-wrapper {
           padding: 0 10px !important;
@@ -161,38 +165,38 @@ export default function Navbar() {
           </div>
           {isAuthenticated && (
             <div style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
-              {user?.userType === true && (
-                <button
-                  className="prof-button-pseudo"
-                  onClick={handleCreateExam}
-                  style={{
-                    background: 'linear-gradient(45deg, #00d4aa, #00a8ff)',
-                    border: 'none',
-                    borderRadius: '10px',
-                    color: 'white',
-                    fontSize: '14px',
-                    fontWeight: '600',
-                    cursor: 'pointer',
-                    transition: 'all 0.3s ease',
-                    textTransform: 'uppercase',
-                    letterSpacing: '1px',
-                    padding: '12px 25px',
-                    minWidth: '150px',
-                    boxShadow: '0 4px 12px rgba(0, 212, 170, 0.3)'
-                  }}
-                >
-                  Create Exam
-                </button>
-              )}
-              {!isTestRoute && (
-                <button
-                  className="prof-button-pseudo"
-                  onClick={handleLogout}
-                  style={logoutBtnStyle}
-                >
-                  Logout
-                </button>
-              )}
+          {user?.userType === true && (
+            <button
+              className="prof-button-pseudo"
+              onClick={handleCreateExam}
+              style={{
+                background: 'linear-gradient(90deg, #06b6d4 0%, #00d4aa 100%)',
+                border: 'none',
+                borderRadius: '10px',
+                color: '#0b1020',
+                fontSize: '14px',
+                fontWeight: '700',
+                cursor: 'pointer',
+                transition: 'transform 0.2s ease, box-shadow 0.2s ease',
+                textTransform: 'uppercase',
+                letterSpacing: '0.08em',
+                padding: '12px 24px',
+                minWidth: '150px',
+                boxShadow: '0 10px 20px rgba(0, 212, 170, 0.35)'
+              }}
+            >
+              Create Exam
+            </button>
+          )}
+          {!isTestRoute && (
+            <button
+              className="prof-button-pseudo"
+              onClick={handleLogout}
+              style={logoutBtnStyle}
+            >
+              Logout
+            </button>
+          )}
             </div>
           )}
         </div>

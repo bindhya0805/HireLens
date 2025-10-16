@@ -50,9 +50,9 @@ function ProfDashboard(props) {
         left: 0;
         right: 0;
         bottom: 0;
-        background: radial-gradient(circle at 20% 80%, #00d4aa 0%, transparent 50%),
-                    radial-gradient(circle at 80% 20%, #00a8ff 0%, transparent 50%);
-        opacity: 0.1;
+        background: radial-gradient(circle at 20% 80%, #06b6d4 0%, transparent 50%),
+                    radial-gradient(circle at 80% 20%, #6366f1 0%, transparent 50%);
+        opacity: 0.12;
         z-index: 1;
       }
       
@@ -64,8 +64,8 @@ function ProfDashboard(props) {
         right: 0;
         bottom: 0;
         background-image: 
-          linear-gradient(rgba(0, 212, 170, 0.03) 1px, transparent 1px),
-          linear-gradient(90deg, rgba(0, 212, 170, 0.03) 1px, transparent 1px);
+          linear-gradient(rgba(6, 182, 212, 0.04) 1px, transparent 1px),
+          linear-gradient(90deg, rgba(99, 102, 241, 0.04) 1px, transparent 1px);
         background-size: 50px 50px;
         z-index: 1;
       }
@@ -77,7 +77,7 @@ function ProfDashboard(props) {
         left: -100%;
         width: 100%;
         height: 100%;
-        background: linear-gradient(90deg, transparent, rgba(0, 212, 170, 0.3), transparent);
+        background: linear-gradient(90deg, transparent, rgba(6, 182, 212, 0.35), transparent);
         transition: left 0.5s;
       }
       
@@ -86,9 +86,8 @@ function ProfDashboard(props) {
       }
       
       .prof-button-pseudo:hover {
-        transform: translateY(-2px);
-        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
-        background: linear-gradient(45deg, #2d2d2d, #000000) !important;
+        transform: translateY(-1px);
+        box-shadow: 0 12px 30px rgba(0, 0, 0, 0.25);
       }
       
       .prof-button-pseudo:active {
@@ -96,69 +95,71 @@ function ProfDashboard(props) {
       }
       
       .dialog-button-pseudo {
-        background: linear-gradient(45deg, #000000, #2d2d2d) !important;
-        color: white !important;
+        background: linear-gradient(90deg, #06b6d4, #00d4aa) !important;
+        color: #0b1020 !important;
         border: none !important;
-        border-radius: 8px !important;
-        padding: 8px 20px !important;
-        font-weight: 600 !important;
+        border-radius: 10px !important;
+        padding: 10px 24px !important;
+        font-weight: 700 !important;
         text-transform: uppercase !important;
-        letter-spacing: 1px !important;
-        transition: all 0.3s ease !important;
-        margin: 0 5px !important;
+        letter-spacing: 0.08em !important;
+        transition: transform 0.2s ease, box-shadow 0.2s ease !important;
+        margin: 0 6px !important;
+        box-shadow: 0 10px 20px rgba(0, 212, 170, 0.35) !important;
       }
       
       .dialog-button-pseudo:hover {
         transform: translateY(-1px) !important;
-        box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3) !important;
-        background: linear-gradient(45deg, #2d2d2d, #00d4aa) !important;
+        box-shadow: 0 12px 24px rgba(0, 0, 0, 0.25) !important;
       }
       
       .dialog-button-secondary {
-        background: linear-gradient(45deg, #666666, #999999) !important;
-        color: white !important;
+        background: transparent !important;
+        color: #0b1020 !important;
+        border: 2px solid rgba(0,0,0,0.15) !important;
+        box-shadow: 0 8px 16px rgba(0,0,0,0.1) !important;
       }
       
       .dialog-button-secondary:hover {
-        background: linear-gradient(45deg, #999999, #666666) !important;
+        background: rgba(0,0,0,0.03) !important;
       }
       
       .generate-button-pseudo {
-        background: linear-gradient(45deg, #00d4aa, #00a8ff) !important;
-        color: white !important;
+        background: linear-gradient(90deg, #06b6d4, #00d4aa) !important;
+        color: #0b1020 !important;
         border: none !important; 
-        border-radius: 8px !important;
-        padding: 10px 20px !important;
-        font-weight: 600 !important;
+        border-radius: 10px !important;
+        padding: 12px 24px !important;
+        font-weight: 700 !important;
         text-transform: uppercase !important;
-        letter-spacing: 1px !important;
-        transition: all 0.3s ease !important;
-        margin-top: 15px !important;
+        letter-spacing: 0.08em !important;
+        transition: transform 0.2s ease, box-shadow 0.2s ease !important;
+        margin-top: 18px !important;
+        box-shadow: 0 10px 20px rgba(0, 212, 170, 0.35) !important;
       }
       
       .generate-button-pseudo:hover {
-        transform: translateY(-2px) !important;
-        box-shadow: 0 8px 20px rgba(0, 212, 170, 0.3) !important;
-        background: linear-gradient(45deg, #00a8ff, #00d4aa) !important;
+        transform: translateY(-1px) !important;
+        box-shadow: 0 12px 24px rgba(0, 0, 0, 0.25) !important;
       }
       
       .MuiDialog-paper {
-        background: rgba(255, 255, 255, 0.95) !important;
-        backdrop-filter: blur(20px) !important;
-        border: 1px solid rgba(0, 0, 0, 0.1) !important;
+        background: rgba(255, 255, 255, 0.96) !important;
+        backdrop-filter: blur(24px) !important;
+        border: 1px solid rgba(6, 182, 212, 0.12) !important;
         border-radius: 20px !important;
-        color: #1a1a1a !important;
-        box-shadow: 0 20px 40px rgba(0, 0, 0, 0.3) !important;
+        color: #0b1020 !important;
+        box-shadow: 0 20px 40px rgba(0, 0, 0, 0.25) !important;
       }
       
       .MuiDialogTitle-root {
-        color: #1a1a1a !important;
-        background: linear-gradient(45deg, #000000, #2d2d2d, #00d4aa);
+        color: #0b1020 !important;
+        background: linear-gradient(45deg, #0b1020, #0e1a2b, #06b6d4);
         -webkit-background-clip: text !important;
         -webkit-text-fill-color: transparent !important;
-        font-weight: 700 !important;
-        font-family: 'Roboto, monospace' !important;
-        font-size: 1.5rem !important;
+        font-weight: 800 !important;
+        font-family: 'Inter, system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, Noto Sans, sans-serif' !important;
+        font-size: 1.6rem !important;
         text-align: center !important;
         padding: 20px 24px 10px !important;
       }
@@ -168,7 +169,7 @@ function ProfDashboard(props) {
       }
       
       .MuiDialogContentText-root {
-        color: #666666 !important;
+        color: #64748b !important;
         font-size: 1rem !important;
         margin-bottom: 25px !important;
         text-align: center !important;
@@ -181,16 +182,16 @@ function ProfDashboard(props) {
       }
       
       .MuiTextField-root .MuiInputLabel-root {
-        color: #666666 !important;
+        color: #64748b !important;
         font-weight: 500 !important;
       }
       
       .MuiTextField-root .MuiInputLabel-root.Mui-focused {
-        color: #00d4aa !important;
+        color: #06b6d4 !important;
       }
       
       .MuiTextField-root .MuiInput-root {
-        color: #1a1a1a !important;
+        color: #0b1020 !important;
         font-size: 16px !important;
       }
       
@@ -207,7 +208,7 @@ function ProfDashboard(props) {
       }
       
       .MuiTextField-root .MuiInput-root.Mui-focused {
-        background-color: rgba(0, 212, 170, 0.02) !important;
+        background-color: rgba(6, 182, 212, 0.02) !important;
       }
       
       .MuiTextField-root .MuiOutlinedInput-root {
@@ -236,15 +237,15 @@ function ProfDashboard(props) {
         top: -8px;
         left: 0;
         font-size: 12px;
-        color: #666666;
+        color: #64748b;
         font-weight: 500;
-        background: rgba(255, 255, 255, 0.95);
+        background: rgba(255, 255, 255, 0.96);
         padding: 0 4px;
         z-index: 1;
       }
       
       .date-picker-label.focused {
-        color: #00d4aa !important;
+        color: #06b6d4 !important;
       }
       
       @media (max-width: 768px) {
@@ -374,7 +375,7 @@ function ProfDashboard(props) {
     <div 
       className="prof-container-pseudo responsive-container" 
       style={{
-        background: 'linear-gradient(135deg, #1a1a1a 0%, #2d2d2d 50%, #000000 100%)',
+        background: 'radial-gradient(1000px 500px at -200px -200px, rgba(6,182,212,0.15) 0%, rgba(6,182,212,0) 60%), radial-gradient(1000px 500px at 120% 120%, rgba(99,102,241,0.12) 0%, rgba(99,102,241,0) 60%), linear-gradient(135deg, #0b1020 0%, #0e1a2b 45%, #0a1420 100%)',
         minHeight: '100vh',
         padding: '20px',
         position: 'relative',
@@ -383,21 +384,22 @@ function ProfDashboard(props) {
         flexDirection: 'column',
         alignItems: 'center',
         justifyContent: 'center',
-        gap: '30px'
+        gap: '30px',
+        paddingTop: '80px',
       }}
     >
       <div 
         className="responsive-card" 
         style={{
-          background: 'rgba(255, 255, 255, 0.95)',
-          backdropFilter: 'blur(20px)',
+          background: 'rgba(255, 255, 255, 0.96)',
+          backdropFilter: 'blur(24px)',
           borderRadius: '20px',
           padding: '30px',
-          boxShadow: '0 20px 40px rgba(0, 0, 0, 0.3), 0 0 0 1px rgba(255, 255, 255, 0.1)',
-          border: '1px solid rgba(0, 0, 0, 0.1)',
+          boxShadow: '0 20px 40px rgba(0, 0, 0, 0.25), 0 0 0 1px rgba(255, 255, 255, 0.12)',
+          border: '1px solid rgba(6, 182, 212, 0.12)',
           width: '100%',
           maxWidth: '1200px',
-          color: '#1a1a1a',
+          color: '#0b1020',
           position: 'relative',
           zIndex: 2,
           animation: 'slideInUp 0.8s ease-out',
@@ -405,12 +407,7 @@ function ProfDashboard(props) {
         }}
       >
         
-        <div style={{
-          background: 'rgba(0, 0, 0, 0.03)',
-          borderRadius: '15px',
-          padding: '20px',
-          border: '1px solid rgba(0, 0, 0, 0.1)'
-        }}>
+        <div>
           <LogsTable prof_email={props.prof_email}/>
         </div>
       </div>
