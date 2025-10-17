@@ -10,6 +10,7 @@ import Typography from '@mui/material/Typography';
 import Paper from '@mui/material/Paper';
 import API from '../../actions/axios';
 import LogDetails from './logDetails';
+import { format } from 'date-fns';
 
 export const LogsTable = () => {
   const [codes, setCodes] = useState([]);
@@ -37,6 +38,9 @@ export const LogsTable = () => {
   }, []);
 
   const handleRowClick = (examCode) => {
+    if (!examCode.has_candidate_attended) {
+      return;
+    }
     setSelectedExamCode(examCode);
     setShowLogDetails(true);
   };
@@ -44,6 +48,11 @@ export const LogsTable = () => {
   const handleBackToCodes = () => {
     setShowLogDetails(false);
     setSelectedExamCode(null);
+  };
+
+  const formatDateTime = (dateTimeString) => {
+    const date = new Date(dateTimeString);
+    return format(date, 'dd-MM-yyyy HH:mm');
   };
 
   return (
@@ -147,12 +156,24 @@ export const LogsTable = () => {
                     }}>
                       Candidate Email
                     </TableCell>
-                    <TableCell sx={{ 
-                      color: 'white', 
-                      fontWeight: 'bold',
-                      fontSize: '14px'
-                    }} align="center">
-                      Status
+                    <TableCell
+                      sx={{ 
+                        color: 'white', 
+                        fontWeight: 'bold',
+                        fontSize: '14px'
+                      }}
+                    >
+                      Exam date & time
+                    </TableCell>
+                    <TableCell
+                      sx={{ 
+                        color: 'white', 
+                        fontWeight: 'bold',
+                        fontSize: '14px'
+                      }}
+                      align="center"
+                    >
+                      Code Status
                     </TableCell>
                     <TableCell sx={{ 
                       color: 'white', 
@@ -173,7 +194,7 @@ export const LogsTable = () => {
                         transition: 'all 0.3s ease',
                         '&:hover': {
                           backgroundColor: 'rgba(102, 126, 234, 0.08)',
-                          transform: 'scale(1.01)',
+                          transform: 'scale(1.00)',
                           boxShadow: '0 4px 12px rgba(0, 0, 0, 0.1)'
                         },
                         '&:nth-of-type(odd)': {
@@ -200,6 +221,14 @@ export const LogsTable = () => {
                         fontSize: '14px'
                       }}>
                         {codeData.candidate_mail}
+                      </TableCell>                     
+                      <TableCell sx={{ 
+                        fontWeight: '700',
+                        color: '#667eea',
+                        fontSize: '16px',
+                        letterSpacing: '0.5px'
+                      }}>
+                        {formatDateTime(codeData.date_time_start)}
                       </TableCell>
                       <TableCell align="center">
                         <span style={{
@@ -229,8 +258,12 @@ export const LogsTable = () => {
                           justifyContent: 'center',
                           gap: '4px'
                         }}>
-                          <span>Click to view logs</span>
-                          <span style={{ fontSize: '14px' }}>→</span>
+                          {codeData.has_candidate_attended === true ? (
+                            <>
+                              <span>Click to view logs</span>
+                              <span style={{ fontSize: '14px' }}>→</span>
+                            </>
+                          ) : 'Not Attended'}                          
                         </span>
                       </TableCell>
                     </TableRow>
