@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import Box from '@mui/material/Box';
 import Table from '@mui/material/Table';
 import TableBody from '@mui/material/TableBody';
@@ -8,12 +8,21 @@ import TableHead from '@mui/material/TableHead';
 import TableRow from '@mui/material/TableRow';
 import Typography from '@mui/material/Typography';
 import Paper from '@mui/material/Paper';
+import TextField from '@mui/material/TextField';
+import Tabs from '@mui/material/Tabs';
+import Tab from '@mui/material/Tab';
+import InputAdornment from '@mui/material/InputAdornment';
+import SearchIcon from '@mui/icons-material/Search';
+import CalendarTodayIcon from '@mui/icons-material/CalendarToday';
 import LogDetails from './logDetails';
 import { format } from 'date-fns';
 
 export const LogsTable = ({codes, codesLoading, codesError}) => {
   const [selectedExamCode, setSelectedExamCode] = useState(null);
   const [showLogDetails, setShowLogDetails] = useState(false);
+  const [activeTab, setActiveTab] = useState(0);
+  const [emailFilter, setEmailFilter] = useState('');
+  const [dateFilter, setDateFilter] = useState('');
 
   const handleRowClick = (codeData, has_candidate_attended) => {
     if (!has_candidate_attended) {
@@ -28,10 +37,192 @@ export const LogsTable = ({codes, codesLoading, codesError}) => {
     setSelectedExamCode(null);
   };
 
+  const handleTabChange = (_event, newValue) => {
+    setActiveTab(newValue);
+  };
+
   const formatDateTime = (dateTimeString) => {
     const date = new Date(dateTimeString);
     return format(date, 'dd-MM-yyyy HH:mm');
   };
+
+  const filteredAndCategorizedCodes = useMemo(() => {
+    if (!codes || codes.length === 0) return { active: [], expiredAttended: [], expiredNotAttended: [] };
+
+    const filtered = codes.filter(code => {
+      const emailMatch = emailFilter === '' || 
+        code.candidate_mail.toLowerCase().includes(emailFilter.toLowerCase());
+      
+      const dateMatch = dateFilter === '' || 
+        formatDateTime(code.date_time_start).includes(dateFilter);
+      
+      return emailMatch && dateMatch;
+    });
+
+    const active = filtered.filter(code => !code.expired);
+    const expiredAttended = filtered.filter(code => code.expired && code.has_candidate_attended);
+    const expiredNotAttended = filtered.filter(code => code.expired && !code.has_candidate_attended);
+
+    return { active, expiredAttended, expiredNotAttended };
+  }, [codes, emailFilter, dateFilter]);
+
+  const getCurrentTabData = () => {
+    switch (activeTab) {
+      case 0: return filteredAndCategorizedCodes.active;
+      case 1: return filteredAndCategorizedCodes.expiredAttended;
+      case 2: return filteredAndCategorizedCodes.expiredNotAttended;
+      default: return [];
+    }
+  };
+
+  const currentTabData = getCurrentTabData();
+
+  const renderTable = (data) => (
+    <Paper sx={{ 
+      width: '100%', 
+      borderRadius: '12px',
+      overflow: 'hidden',
+      boxShadow: '0 4px 12px rgba(0, 0, 0, 0.1)'
+    }}>
+      <TableContainer>
+        <Table sx={{ minWidth: 550 }} aria-label="exam codes table">
+          <TableHead>
+            <TableRow sx={{ 
+              background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)'
+            }}>
+              <TableCell sx={{ 
+                color: 'white', 
+                fontWeight: 'bold',
+                fontSize: '14px'
+              }}>
+                S.No
+              </TableCell>
+              <TableCell sx={{ 
+                color: 'white', 
+                fontWeight: 'bold',
+                fontSize: '14px',
+              }}>
+                Exam Code
+              </TableCell>
+              <TableCell sx={{ 
+                color: 'white', 
+                fontWeight: 'bold',
+                fontSize: '14px'
+              }}>
+                Candidate Email
+              </TableCell>
+              <TableCell sx={{ 
+                color: 'white', 
+                fontWeight: 'bold',
+                fontSize: '14px'
+              }}>
+                Exam Date & Time
+              </TableCell>
+              <TableCell sx={{ 
+                color: 'white', 
+                fontWeight: 'bold',
+                fontSize: '14px'
+              }} align="center">
+                Code Status
+              </TableCell>
+              <TableCell sx={{ 
+                color: 'white', 
+                fontWeight: 'bold',
+                fontSize: '14px'
+              }} align="center">
+                Action
+              </TableCell>
+            </TableRow>
+          </TableHead>
+          <TableBody>
+            {data.map((codeData, index) => (
+              <TableRow
+                key={index}
+                onClick={() => handleRowClick(codeData.exam_code, codeData.has_candidate_attended)}
+                sx={{
+                  cursor: codeData.has_candidate_attended ? 'pointer' : 'default',
+                  transition: 'all 0.3s ease',
+                  '&:hover': {
+                    backgroundColor: 'rgba(102, 126, 234, 0.08)',
+                    transform: 'scale(1.00)',
+                    boxShadow: '0 4px 12px rgba(0, 0, 0, 0.1)'
+                  },
+                  '&:nth-of-type(odd)': {
+                    backgroundColor: 'rgba(0, 0, 0, 0.02)',
+                  },
+                }}
+              >
+                <TableCell component="th" scope="row" sx={{ 
+                  fontWeight: '600',
+                  color: '#333'
+                }}>
+                  {index + 1}
+                </TableCell>
+                <TableCell sx={{ 
+                  fontWeight: '700',
+                  color: '#667eea',
+                  fontSize: '16px',
+                  letterSpacing: '0.5px'
+                }}>
+                  {codeData.exam_code}
+                </TableCell>
+                <TableCell sx={{ 
+                  color: '#666',
+                  fontSize: '14px'
+                }}>
+                  {codeData.candidate_mail}
+                </TableCell>                     
+                <TableCell sx={{ 
+                  fontWeight: '700',
+                  color: '#667eea',
+                  fontSize: '16px',
+                  letterSpacing: '0.5px'
+                }}>
+                  {formatDateTime(codeData.date_time_start)}
+                </TableCell>
+                <TableCell align="center">
+                  <span style={{
+                    background: codeData.expired 
+                      ? 'linear-gradient(45deg, #ff4757, #ff3742)' 
+                      : 'linear-gradient(45deg, #2ed573, #17c0eb)',
+                    color: 'white',
+                    padding: '6px 14px',
+                    borderRadius: '20px',
+                    fontSize: '12px',
+                    fontWeight: '600',
+                    textTransform: 'uppercase',
+                    display: 'inline-block',
+                    minWidth: '70px',
+                    boxShadow: '0 2px 8px rgba(0, 0, 0, 0.2)'
+                  }}>
+                    {codeData.expired ? 'Expired' : 'Active'}
+                  </span>
+                </TableCell>
+                <TableCell align="center">
+                  <span style={{
+                    color: '#667eea',
+                    fontSize: '12px',
+                    fontWeight: '500',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    gap: '4px'
+                  }}>
+                    {codeData.has_candidate_attended === true ? (
+                      <>
+                        <span>Click to view logs</span>
+                        <span style={{ fontSize: '14px' }}>→</span>
+                      </>
+                    ) : 'Not Attended'}                          
+                  </span>
+                </TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      </TableContainer>
+    </Paper>
+  );
 
   return (
     <Box sx={{ width: '100%' }}>
@@ -63,6 +254,66 @@ export const LogsTable = ({codes, codesLoading, codesError}) => {
         </p>
       </div>
 
+      {/* Filters Section */}
+      <div style={{
+        background: 'rgba(255, 255, 255, 0.95)',
+        borderRadius: '15px',
+        padding: '20px',
+        marginBottom: '20px',
+        border: '1px solid rgba(0, 0, 0, 0.1)',
+        boxShadow: '0 4px 8px rgba(0, 0, 0, 0.1)'
+      }}>
+        <Typography variant="h6" component="div" sx={{ 
+          mb: 2, 
+          textAlign: 'center',
+          fontWeight: '600',
+          color: '#333'
+        }}>
+          Filter Options
+        </Typography>
+        
+        <div style={{
+          display: 'flex',
+          gap: '20px',
+          flexWrap: 'wrap',
+          justifyContent: 'center',
+          alignItems: 'center'
+        }}>
+          <TextField
+            placeholder="Search by email..."
+            variant="outlined"
+            size="small"
+            value={emailFilter}
+            onChange={(e) => setEmailFilter(e.target.value)}
+            sx={{ minWidth: '250px' }}
+            InputProps={{
+              startAdornment: (
+                <InputAdornment position="start">
+                  <SearchIcon color="action" />
+                </InputAdornment>
+              ),
+            }}
+          />
+          
+          <TextField
+            placeholder="Search by date (dd-mm-yyyy)..."
+            variant="outlined"
+            size="small"
+            value={dateFilter}
+            onChange={(e) => setDateFilter(e.target.value)}
+            sx={{ minWidth: '250px' }}
+            InputProps={{
+              startAdornment: (
+                <InputAdornment position="start">
+                  <CalendarTodayIcon color="action" />
+                </InputAdornment>
+              ),
+            }}
+          />
+        </div>
+      </div>
+
+      {/* Main Content */}
       <div style={{
         background: 'rgba(255, 255, 255, 0.95)',
         borderRadius: '15px',
@@ -71,15 +322,6 @@ export const LogsTable = ({codes, codesLoading, codesError}) => {
         border: '1px solid rgba(0, 0, 0, 0.1)',
         boxShadow: '0 8px 16px rgba(0, 0, 0, 0.1)'
       }}>
-        <Typography variant="h6" component="div" sx={{ 
-          mb: 3, 
-          textAlign: 'center',
-          fontWeight: '600',
-          color: '#333'
-        }}>
-          Your Available Exam Codes
-        </Typography>
-        
         {codesLoading ? (
           <div style={{ textAlign: 'center', padding: '40px' }}>
             <Typography>Loading your exam codes...</Typography>
@@ -101,155 +343,62 @@ export const LogsTable = ({codes, codesLoading, codesError}) => {
             <Typography color="text.secondary">No exam codes found</Typography>
           </div>
         ) : (
-          <Paper sx={{ 
-            width: '100%', 
-            borderRadius: '12px',
-            overflow: 'hidden',
-            boxShadow: '0 4px 12px rgba(0, 0, 0, 0.1)'
-          }}>
-            <TableContainer>
-              <Table sx={{ minWidth: 550 }} aria-label="exam codes table">
-                <TableHead>
-                  <TableRow sx={{ 
-                    background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)'
-                  }}>
-                    <TableCell sx={{ 
-                      color: 'white', 
-                      fontWeight: 'bold',
-                      fontSize: '14px'
-                    }}>
-                      S.No
-                    </TableCell>
-                    <TableCell sx={{ 
-                      color: 'white', 
-                      fontWeight: 'bold',
-                      fontSize: '14px',
-                    }}>
-                      Exam Code
-                    </TableCell>
-                    <TableCell sx={{ 
-                      color: 'white', 
-                      fontWeight: 'bold',
-                      fontSize: '14px'
-                    }}>
-                      Candidate Email
-                    </TableCell>
-                    <TableCell
-                      sx={{ 
-                        color: 'white', 
-                        fontWeight: 'bold',
-                        fontSize: '14px'
-                      }}
-                    >
-                      Exam date & time
-                    </TableCell>
-                    <TableCell
-                      sx={{ 
-                        color: 'white', 
-                        fontWeight: 'bold',
-                        fontSize: '14px'
-                      }}
-                      align="center"
-                    >
-                      Code Status
-                    </TableCell>
-                    <TableCell sx={{ 
-                      color: 'white', 
-                      fontWeight: 'bold',
-                      fontSize: '14px'
-                    }} align="center">
-                      Action
-                    </TableCell>
-                  </TableRow>
-                </TableHead>
-                <TableBody>
-                  {codes.map((codeData, index) => (
-                    <TableRow
-                      key={index}
-                      onClick={() => handleRowClick(codeData.exam_code, codeData.has_candidate_attended)}
-                      sx={{
-                        cursor: codeData.has_candidate_attended ? 'pointer' : 'default',
-                        transition: 'all 0.3s ease',
-                        '&:hover': {
-                          backgroundColor: 'rgba(102, 126, 234, 0.08)',
-                          transform: 'scale(1.00)',
-                          boxShadow: '0 4px 12px rgba(0, 0, 0, 0.1)'
-                        },
-                        '&:nth-of-type(odd)': {
-                          backgroundColor: 'rgba(0, 0, 0, 0.02)',
-                        },
-                      }}
-                    >
-                      <TableCell component="th" scope="row" sx={{ 
-                        fontWeight: '600',
-                        color: '#333'
-                      }}>
-                        {index + 1}
-                      </TableCell>
-                      <TableCell sx={{ 
-                        fontWeight: '700',
-                        color: '#667eea',
-                        fontSize: '16px',
-                        letterSpacing: '0.5px'
-                      }}>
-                        {codeData.exam_code}
-                      </TableCell>
-                      <TableCell sx={{ 
-                        color: '#666',
-                        fontSize: '14px'
-                      }}>
-                        {codeData.candidate_mail}
-                      </TableCell>                     
-                      <TableCell sx={{ 
-                        fontWeight: '700',
-                        color: '#667eea',
-                        fontSize: '16px',
-                        letterSpacing: '0.5px'
-                      }}>
-                        {formatDateTime(codeData.date_time_start)}
-                      </TableCell>
-                      <TableCell align="center">
-                        <span style={{
-                          background: codeData.expired 
-                            ? 'linear-gradient(45deg, #ff4757, #ff3742)' 
-                            : 'linear-gradient(45deg, #2ed573, #17c0eb)',
-                          color: 'white',
-                          padding: '6px 14px',
-                          borderRadius: '20px',
-                          fontSize: '12px',
-                          fontWeight: '600',
-                          textTransform: 'uppercase',
-                          display: 'inline-block',
-                          minWidth: '70px',
-                          boxShadow: '0 2px 8px rgba(0, 0, 0, 0.2)'
-                        }}>
-                          {codeData.expired ? 'Expired' : 'Active'}
-                        </span>
-                      </TableCell>
-                      <TableCell align="center">
-                        <span style={{
-                          color: '#667eea',
-                          fontSize: '12px',
-                          fontWeight: '500',
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                          gap: '4px'
-                        }}>
-                          {codeData.has_candidate_attended === true ? (
-                            <>
-                              <span>Click to view logs</span>
-                              <span style={{ fontSize: '14px' }}>→</span>
-                            </>
-                          ) : 'Not Attended'}                          
-                        </span>
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </TableContainer>
-          </Paper>
+          <>
+            {/* Tabs */}
+            <Box sx={{ borderBottom: 1, borderColor: 'divider', mb: 3 }}>
+              <Tabs 
+                value={activeTab} 
+                onChange={handleTabChange} 
+                centered
+                sx={{
+                  '& .MuiTab-root': {
+                    fontWeight: '600',
+                    fontSize: '14px',
+                    textTransform: 'none',
+                    minWidth: '140px',
+                    '&:nth-of-type(1)': { color: '#2ed573', background: 'transparent' },
+                    '&:nth-of-type(2)': { color: '#ff6b6b', background: 'transparent' }, 
+                    '&:nth-of-type(3)': { color: '#ffa502', background: 'transparent' },
+                  },
+                  '& .Mui-selected': {
+                    '&:nth-of-type(1)': { color: '#2ed573 !important' },
+                    '&:nth-of-type(2)': { color: '#ff6b6b !important' },
+                    '&:nth-of-type(3)': { color: '#ffa502 !important' },
+                    fontWeight: '700'
+                  },
+                  '& .MuiTabs-indicator': {
+                    backgroundColor: activeTab === 0 ? '#2ed573' : 
+                      activeTab === 1 ? '#ff6b6b' : '#ffa502',
+                    height: '3px'
+                  }
+                }}
+              >
+                <Tab 
+                  label={`Active (${filteredAndCategorizedCodes.active.length})`}
+                  sx={{ color: '#2ed573' }}
+                />
+                <Tab 
+                  label={`Ended & Attended (${filteredAndCategorizedCodes.expiredAttended.length})`}
+                  sx={{ color: '#ff6b6b' }}
+                />
+                <Tab 
+                  label={`Expired & Not Attended (${filteredAndCategorizedCodes.expiredNotAttended.length})`}
+                  sx={{ color: '#ffa502' }}
+                />
+              </Tabs>
+            </Box>
+
+            {/* Tab Content */}
+            {currentTabData.length === 0 ? (
+              <div style={{ textAlign: 'center', padding: '40px' }}>
+                <Typography color="text.secondary">
+                  No exam codes found in this category
+                </Typography>
+              </div>
+            ) : (
+              renderTable(currentTabData)
+            )}
+          </>
         )}
       </div>
       
@@ -261,4 +410,4 @@ export const LogsTable = ({codes, codesLoading, codesError}) => {
       )}
     </Box>
   );
-}
+};
