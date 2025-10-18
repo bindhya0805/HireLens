@@ -15,10 +15,11 @@ import Login from "./components/auth/Login";
 import PrivateRoute from "./PrivateRoute";
 import Dashboard from "./components/dashboard/Dashboard";
 import TestPage from "./components/exam_page/TestPage";
+import { getCookie } from "cookies-next";
 
 // Check for token to keep user logged in
-if (localStorage.jwtToken) {
-  const token = localStorage.jwtToken;
+if (getCookie('jwtToken')) {
+  const token = getCookie('jwtToken');
   setAuthToken(token);
   const decoded = jwtDecode(token);
   store.dispatch(setCurrentUser(decoded));

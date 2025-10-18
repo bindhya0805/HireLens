@@ -1,34 +1,23 @@
-import { Component } from "react";
-import PropTypes from "prop-types";
-import { connect } from "react-redux";
-import { logoutUser } from "../../actions/authActions";
-import ProfDashboard from "./ProfDashboard";
-import StudentDashboard from "./StudentDashboard";
+import { useSelector } from "react-redux";
+import HrDashboard from "./HrDashboard";
+import CandidateDashboard from "./CandidateDashboard";
 
-class Dashboard extends Component {
-  onLogoutClick = e => {
-    e.preventDefault();
-    this.props.logoutUser();
-  };
-  render() {
-    const { user } = this.props.auth;
-    
-    return (
-      <div >
-      {user.userType===true?<ProfDashboard name={user.name} prof_email={user.email} logoutUser={this.props.logoutUser}/>:
-      <StudentDashboard name={user.name} student_email={user.email} logoutUser={this.props.logoutUser}/>}
-      </div>
-    );
-  }
-}
-Dashboard.propTypes = {
-  logoutUser: PropTypes.func.isRequired,
-  auth: PropTypes.object.isRequired
+const Dashboard = () => {
+  const auth = useSelector(state => state.auth);
+  const { user } = auth;
+  
+  return (
+    <div>
+      {user.userType === true ? (
+        <HrDashboard />
+      ) : (
+        <CandidateDashboard
+          name={user.name} 
+          student_email={user.email} 
+        />
+      )}
+    </div>
+  );
 };
-const mapStateToProps = state => ({
-  auth: state.auth
-});
-export default connect(
-  mapStateToProps,
-  { logoutUser }
-)(Dashboard);
+
+export default Dashboard;

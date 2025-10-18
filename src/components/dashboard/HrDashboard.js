@@ -1,5 +1,4 @@
-import React, { useState, useEffect } from "react";
-import PropTypes from "prop-types";
+import { useState, useEffect } from "react";
 import TextField from '@mui/material/TextField';
 import Button from '@mui/material/Button';
 import Dialog from '@mui/material/Dialog';
@@ -11,15 +10,17 @@ import { AdapterDateFns } from '@mui/x-date-pickers/AdapterDateFns';
 import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider';
 import { DateTimePicker } from '@mui/x-date-pickers/DateTimePicker';
 import swal from 'sweetalert';
-import { logoutUser } from "../../actions/authActions";
-import { LogsTable } from "./LogsTable.js"
-import { connect } from "react-redux";
+import { useSelector } from "react-redux";
 import { useLocation, useNavigate } from "react-router-dom";
 import API from "../../actions/axios.js";
+import { LogsTable } from "./LogsTable.js";
 
-function ProfDashboard(props) {
+const HrDashboard = () => {
   const location = useLocation();
   const navigate = useNavigate();
+  const auth = useSelector(state => state.auth);
+  const prof_email = auth.user?.email || "";
+
   const [examDialogOpen, setExamDialogOpen] = useState(false);
   const [name, setName] = useState("");
   const [exam_link, setExamLink] = useState("");
@@ -28,6 +29,11 @@ function ProfDashboard(props) {
   const [exam_code, setExamCode] = useState("");
   const [student_email, setStudentEmail] = useState("");
   const [errorText, setErrorText] = useState("");
+  const [loading, setLoading] = useState(false);
+
+  const [codes, setCodes] = useState([]);
+  const [codesLoading, setCodesLoading] = useState(false);
+  const [codesError, setCodesError] = useState("");
 
   useEffect(() => {
     const style = document.createElement('style');
@@ -286,96 +292,117 @@ function ProfDashboard(props) {
     }
   }, [location, navigate]);
 
-  function closeExamDialog(){
-      setName("");
-      setExamLink("");
-      setDateTimeStart(null);
-      setDuration(0);
-      setExamCode("");
-      setStudentEmail("");
-      setErrorText("");
-      setExamDialogOpen(false);
-  }
+  const closeExamDialog = () => {
+    setName("");
+    setExamLink("");
+    setDateTimeStart(null);
+    setDuration(0);
+    setExamCode("");
+    setStudentEmail("");
+    setErrorText("");
+    setExamDialogOpen(false);
+  };
 
-  function isUrl(s) {
-      var regexp = /^(ftp|http|https):\/\/[^ "]+$/;
-      return regexp.test(s);
-  }
-  
-  function createExam(){
-      if(name===""){
-          setErrorText("Name of Exam cannot be empty");
-          return;
+  const isUrl = (s) => {
+    const regexp = /^(ftp|http|https):\/\/[^ "]+$/;
+    return regexp.test(s);
+  };
+
+  const fetchExamCodes = async() => {
+    setCodesLoading(true);
+    setCodesError("");
+    try {
+      const response = await API.get(`/api/exams/myExamCodes`);
+      setCodes(Array.isArray(response.data) ? response.data : []);
+    } catch (error) {
+      setCodesError("Failed to load your exam codes");
+    } finally {
+      setCodesLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchExamCodes();
+  }, []);
+
+  const createExam = async () => {
+    setLoading(true);
+    setErrorText("");
+    if (name === "") {
+      setErrorText("Name of Exam cannot be empty");
+      return;
+    }
+    if (exam_link === "") {
+      setErrorText("Exam Link cannot be empty");
+      return;
+    }
+    if (!isUrl(exam_link)) {
+      setErrorText("Exam Link must be a valid url");
+      return;
+    }
+    if (duration === 0) {
+      setErrorText("Duration cannot be 0");
+      return;
+    }
+    if (exam_code === "") {
+      setErrorText("Click Generate exam code to get an exam code first");
+      return;
+    }
+    if (student_email === "") {
+      setErrorText("Student email cannot be empty");
+      return;
+    }
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(student_email)) {
+      setErrorText("Please enter a valid email address");
+      return;
+    }
+    const current_date_time = new Date();
+    if (date_time_start < current_date_time) {
+      setErrorText("Please select a date and time of the future");
+      return;
+    }
+
+    try {
+      const response = await API.post(`/api/exams/createExam`, {
+        name,
+        exam_link,
+        date_time_start,
+        duration,
+        exam_code,
+        prof_email,
+        student_email,
+      });
+
+      if (response.status === 200) {
+        swal("Exam has been created. Your exam code has been copied to your clipboard, please share it with the students.");
+        fetchExamCodes();
       }
-      if(exam_link===""){
-          setErrorText("Exam Link cannot be empty");
-          return;
-      }
-      if(!isUrl(exam_link)){
-          setErrorText("Exam Link must be a valid url");
-          return;
-      }
-      if(duration === 0){
-          setErrorText("Duration cannot be 0");
-          return;
-      }
-      if(exam_code===""){
-          setErrorText("Click Generate exam code to get an exam code first");
-          return;
-      }
-      if(student_email===""){
-          setErrorText("Student email cannot be empty");
-          return;
-      }
-      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-      if(!emailRegex.test(student_email)){
-          setErrorText("Please enter a valid email address");
-          return;
-      }
-      var current_date_time = new Date();
-      if(date_time_start< current_date_time){
-        setErrorText("Please select a date and time of the future");
-        return;
-      }
-      
-      API.post(`/api/exams/createExam`, {
-          name: name,
-          exam_link: exam_link,
-          date_time_start: date_time_start,
-          duration: duration,
-          exam_code: exam_code,
-          prof_email: props.prof_email,
-          student_email: student_email,
-        })
-        .then(function (response) {
-            console.log(response);
-            swal("Exam has been created. Your exam code has been copied to your clipboard, please share it with the students.");
-        })
-        .catch(function (error) {
-            console.log(error);
-            swal("Some error occoured in creating the exam");
-        });
-      
+    } catch (error) {
+      swal("Some error occurred in creating the exam");
+    } finally {
+      setLoading(false);
       closeExamDialog();
-  }
+    }
+  };
 
-  function generateCode(){
-      var result = '';
-      var characters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
-      var charactersLength = characters.length;
-      var length = 5;
-      for ( var i = 0; i < length; i++ ) {
-          result += characters.charAt(Math.floor(Math.random() * charactersLength));
-      }
-      setExamCode(result);
-      navigator.clipboard.writeText(result);
-  }
+  const generateCode = () => {
+    let result = '';
+    const characters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
+    const length = 5;
+    for (let i = 0; i < length; i++) {
+      result += characters.charAt(Math.floor(Math.random() * characters.length));
+    }
+    setExamCode(result);
+    navigator.clipboard.writeText(result);
+  };
 
   return (
-    <div 
-      className="prof-container-pseudo responsive-container" 
+    <div
+      className="prof-container-pseudo responsive-container"
       style={{
-        background: 'radial-gradient(1000px 500px at -200px -200px, rgba(6,182,212,0.15) 0%, rgba(6,182,212,0) 60%), radial-gradient(1000px 500px at 120% 120%, rgba(99,102,241,0.12) 0%, rgba(99,102,241,0) 60%), linear-gradient(135deg, #0b1020 0%, #0e1a2b 45%, #0a1420 100%)',
+        background:
+          'radial-gradient(1000px 500px at -200px -200px, rgba(6,182,212,0.15) 0%, rgba(6,182,212,0) 60%), radial-gradient(1000px 500px at 120% 120%, rgba(99,102,241,0.12) 0%, rgba(99,102,241,0) 60%), linear-gradient(135deg, #0b1020 0%, #0e1a2b 45%, #0a1420 100%)',
         minHeight: '100vh',
         padding: '20px',
         position: 'relative',
@@ -388,8 +415,8 @@ function ProfDashboard(props) {
         paddingTop: '80px',
       }}
     >
-      <div 
-        className="responsive-card" 
+      <div
+        className="responsive-card"
         style={{
           background: 'rgba(255, 255, 255, 0.96)',
           backdropFilter: 'blur(24px)',
@@ -403,19 +430,16 @@ function ProfDashboard(props) {
           position: 'relative',
           zIndex: 2,
           animation: 'slideInUp 0.8s ease-out',
-          textAlign: 'center'
+          textAlign: 'center',
         }}
       >
-        
-        <div>
-          <LogsTable prof_email={props.prof_email}/>
-        </div>
+        <LogsTable codes={codes} codesLoading={codesLoading} codesError={codesError} fetchExamCodes={fetchExamCodes} />
       </div>
-          
-      <Dialog 
-        open={examDialogOpen} 
-        onClose={closeExamDialog} 
-        aria-labelledby="form-dialog-title" 
+
+      <Dialog
+        open={examDialogOpen}
+        onClose={closeExamDialog}
+        aria-labelledby="form-dialog-title"
         repositionOnUpdate={false}
         maxWidth="sm"
         fullWidth
@@ -425,7 +449,7 @@ function ProfDashboard(props) {
           <DialogContentText>
             Enter details for the interview. Press Generate to create an exam code and share it with candidates.
           </DialogContentText>
-          
+
           <TextField
             autoFocus
             margin="dense"
@@ -434,12 +458,12 @@ function ProfDashboard(props) {
             label="Interview Name"
             type="text"
             fullWidth
-            required={true}
+            required
             value={name}
-            onChange={(e)=>setName(e.target.value)}
+            onChange={(e) => setName(e.target.value)}
             placeholder="e.g., Interview Level 1"
           />
-          
+
           <TextField
             id="examLink"
             name="examLink"
@@ -447,12 +471,12 @@ function ProfDashboard(props) {
             margin="dense"
             variant="standard"
             value={exam_link}
-            onChange={(e)=> setExamLink(e.target.value)}
-            required={true}
+            onChange={(e) => setExamLink(e.target.value)}
+            required
             fullWidth
             placeholder="https://example.com/exam"
           />
-          
+
           <TextField
             id="studentEmail"
             name="studentEmail"
@@ -461,13 +485,13 @@ function ProfDashboard(props) {
             variant="standard"
             type="email"
             value={student_email}
-            onChange={(e)=> setStudentEmail(e.target.value)}
-            required={true}
+            onChange={(e) => setStudentEmail(e.target.value)}
+            required
             fullWidth
             placeholder="candidate@example.com"
           />
-          
-          <div style={{marginBottom: '20px', marginTop: '15px'}}>
+
+          <div style={{ marginBottom: '20px', marginTop: '15px' }}>
             <LocalizationProvider dateAdapter={AdapterDateFns}>
               <DateTimePicker
                 renderInput={(params) => (
@@ -485,14 +509,12 @@ function ProfDashboard(props) {
                 )}
                 label="Interview Date & Time *"
                 value={date_time_start}
-                onChange={(newValue) => {
-                  setDateTimeStart(newValue);
-                }}
+                onChange={(newValue) => setDateTimeStart(newValue)}
                 disablePast
               />
             </LocalizationProvider>
           </div>
-          
+
           <TextField
             id="duration"
             name="duration"
@@ -501,12 +523,12 @@ function ProfDashboard(props) {
             variant="standard"
             type="number"
             value={duration}
-            onChange={(e)=> setDuration(e.target.value)}
-            required={true}
+            onChange={(e) => setDuration(Number(e.target.value))}
+            required
             fullWidth
             placeholder="60"
           />
-          
+
           <TextField
             id="exam_code"
             name="exam_code"
@@ -514,14 +536,14 @@ function ProfDashboard(props) {
             margin="dense"
             variant="standard"
             value={exam_code}
-            disabled={true}
+            disabled
             fullWidth
             placeholder="Click Generate to create code"
           />
-          
+
           {errorText && (
-            <div style={{ 
-              color: "#ff4757", 
+            <div style={{
+              color: "#ff4757",
               marginTop: '15px',
               padding: '10px',
               background: 'rgba(255, 71, 87, 0.1)',
@@ -533,30 +555,40 @@ function ProfDashboard(props) {
               {errorText}
             </div>
           )}
-          
-          <div style={{textAlign: 'center'}}>
-            <Button 
-              onClick={generateCode} 
+
+          <div style={{ textAlign: 'center' }}>
+            <Button
+              onClick={generateCode}
               className="generate-button-pseudo"
-              disabled={false}
             >
               Generate Exam Code
             </Button>
           </div>
         </DialogContent>
-        
+
         <DialogActions>
-          <Button 
-            onClick={closeExamDialog} 
+          <Button
+            onClick={closeExamDialog}
             className="dialog-button-pseudo dialog-button-secondary"
           >
             Cancel
           </Button>
-          <Button 
-            onClick={createExam} 
+          <Button
+            onClick={createExam}
             className="dialog-button-pseudo"
           >
-            Create Exam
+            {loading ? (
+              <span style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>
+                <img
+                  src="/icons/loading-circle.svg"
+                  alt="Loading"
+                  style={{ width: 20, height: 20, marginRight: 8 }}
+                />
+                Creating Exam...
+              </span>
+            ) : (
+              'Create Exam'
+            )}
           </Button>
         </DialogActions>
       </Dialog>
@@ -564,16 +596,4 @@ function ProfDashboard(props) {
   );
 };
 
-ProfDashboard.propTypes = {
-    logoutUser: PropTypes.func.isRequired,
-    auth: PropTypes.object.isRequired
-};
-
-const mapStateToProps = state => ({
-  auth: state.auth
-});
-
-export default connect(
-  mapStateToProps,
-  { logoutUser }
-)(ProfDashboard);
+export default HrDashboard;

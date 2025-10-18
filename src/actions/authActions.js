@@ -8,6 +8,7 @@ import {
   USER_LOADING_DONE
 } from "./types";
 import API from "./axios";
+import { deleteCookie, setCookie } from "cookies-next";
 
 export const registerUser = (userData, navigate) => 
   async (dispatch) => {
@@ -41,7 +42,7 @@ export const loginUser = (userData) => async (dispatch) => {
     const response = await API.post('/api/users/login', userData);
     if (response.status === 200) {
       const { token } = response.data;
-      localStorage.setItem("jwtToken", token);
+      setCookie("jwtToken", token, { maxAge: 60 * 60 * 24 * 7 });
       setAuthToken(token);
       const decoded = jwtDecode(token);
       dispatch(setCurrentUser(decoded));
@@ -75,7 +76,9 @@ export const setUserLoading = () => {
 };
 
 export const logoutUser = () => dispatch => {
-  localStorage.removeItem("jwtToken");
+  deleteCookie('jwtToken', {
+    path: '/'
+  });
   setAuthToken(false);
   dispatch(setCurrentUser({}));
 };

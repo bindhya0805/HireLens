@@ -1,4 +1,4 @@
-import { useState, useEffect} from 'react';
+import { useState } from 'react';
 import Box from '@mui/material/Box';
 import Table from '@mui/material/Table';
 import TableBody from '@mui/material/TableBody';
@@ -8,40 +8,18 @@ import TableHead from '@mui/material/TableHead';
 import TableRow from '@mui/material/TableRow';
 import Typography from '@mui/material/Typography';
 import Paper from '@mui/material/Paper';
-import API from '../../actions/axios';
 import LogDetails from './logDetails';
 import { format } from 'date-fns';
 
-export const LogsTable = () => {
-  const [codes, setCodes] = useState([]);
-  const [codesLoading, setCodesLoading] = useState(false);
-  const [codesError, setCodesError] = useState("");
-
+export const LogsTable = ({codes, codesLoading, codesError}) => {
   const [selectedExamCode, setSelectedExamCode] = useState(null);
   const [showLogDetails, setShowLogDetails] = useState(false);
 
-  const fetchExamCodes = async() => {
-    setCodesLoading(true);
-    setCodesError("");
-    try {
-      const response = await API.get(`/api/exams/myExamCodes`);
-      setCodes(Array.isArray(response.data) ? response.data : []);
-    } catch (error) {
-      setCodesError("Failed to load your exam codes");
-    } finally {
-      setCodesLoading(false);
-    }
-  }
-
-  useEffect(() => {
-    fetchExamCodes();
-  }, []);
-
-  const handleRowClick = (examCode) => {
-    if (!examCode.has_candidate_attended) {
+  const handleRowClick = (codeData, has_candidate_attended) => {
+    if (!has_candidate_attended) {
       return;
     }
-    setSelectedExamCode(examCode);
+    setSelectedExamCode(codeData);
     setShowLogDetails(true);
   };
 
@@ -188,9 +166,9 @@ export const LogsTable = () => {
                   {codes.map((codeData, index) => (
                     <TableRow
                       key={index}
-                      onClick={() => handleRowClick(codeData.exam_code)}
+                      onClick={() => handleRowClick(codeData.exam_code, codeData.has_candidate_attended)}
                       sx={{
-                        cursor: 'pointer',
+                        cursor: codeData.has_candidate_attended ? 'pointer' : 'default',
                         transition: 'all 0.3s ease',
                         '&:hover': {
                           backgroundColor: 'rgba(102, 126, 234, 0.08)',
