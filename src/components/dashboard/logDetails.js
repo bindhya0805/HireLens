@@ -191,6 +191,10 @@ const LogDetails = ({ examCode, onBack }) => {
                               <span style={{ fontSize: '13px', color: '#6b7280' }}>Multiple Faces:</span>
                               {getStatusBadge(log.multiple_faces_found, "boolean")}
                             </div>
+                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                              <span style={{ fontSize: '13px', color: '#6b7280' }}>Identity Mismatch:</span>
+                              {getStatusBadge(log.identity_mismatch, "boolean")}
+                            </div>
                           </div>
                         </div>
 
@@ -214,6 +218,7 @@ const LogDetails = ({ examCode, onBack }) => {
                             {(() => {
                               const hasViolations = log.face_not_visible || log.multiple_faces_found || 
                                                    log.mobile_found || log.prohibited_object_found || 
+                                                   log.identity_mismatch || 
                                                    log.tab_change_count > 0 || log.key_press_count > 0;
                               return (
                                 <span style={{
