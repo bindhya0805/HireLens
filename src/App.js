@@ -15,10 +15,12 @@ import Login from "./components/auth/Login";
 import PrivateRoute from "./PrivateRoute";
 import Dashboard from "./components/dashboard/Dashboard";
 import TestPage from "./components/exam_page/TestPage";
+import PreVerify from "./components/exam_page/PreVerify";
+import { getCookie } from "cookies-next";
 
 // Check for token to keep user logged in
-if (localStorage.jwtToken) {
-  const token = localStorage.jwtToken;
+if (getCookie('jwtToken')) {
+  const token = getCookie('jwtToken');
   setAuthToken(token);
   const decoded = jwtDecode(token);
   store.dispatch(setCurrentUser(decoded));
@@ -41,6 +43,7 @@ class App extends Component {
               <Route path="/register" element={<Register />} />
               <Route path="/login" element={<Login />} />
               <Route path="/dashboard" element={<PrivateRoute><Dashboard /></PrivateRoute>} />
+              <Route path="/pre-verify" element={<PrivateRoute><PreVerify /></PrivateRoute>} />
               <Route path="/test" element={<PrivateRoute><TestPage /></PrivateRoute>} />
             </Routes>
           </div>

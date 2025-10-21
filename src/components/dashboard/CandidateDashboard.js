@@ -1,14 +1,10 @@
-import React, { useState, useEffect } from "react";
-import PropTypes from "prop-types";
+import { useState, useEffect } from "react";
 import TextField from '@mui/material/TextField';
-import { connect } from "react-redux";
-import { logoutUser } from "../../actions/authActions";
 import { useNavigate } from "react-router-dom";
 import moment from "moment";
 import API from "../../actions/axios";
 
-function StudentDashboard(props) {
-
+const CandidateDashboard = ({ name, student_email }) => {
     const [exam_code, setExamCode] = useState("");
     const [error, setError] = useState("");
     const navigate = useNavigate();
@@ -88,14 +84,7 @@ function StudentDashboard(props) {
         };
     }, []);
 
-    /**
-     * This function is called when student enters exam code to start the exam
-     * It checks the exam code, if invalid it displays error
-     * If valid, it uses the start time and duration to find if exam is running or not
-     * If running it allows student to enter, else displays error
-     */
-    function checkExamCode(){
-
+    const checkExamCode = () => {
         // send exam code to server
         API.get(`/api/exams/examByCode?exam_code=${exam_code}`)
         .then(function (response) {
@@ -118,14 +107,14 @@ function StudentDashboard(props) {
                 // pass data to exam page and start the exam
                 let data={
                     exam_code: exam_code,
-                    student_name: props.name,
-                    student_email: props.student_email,
+                    student_name: name,
+                    student_email: student_email,
                     exam_link: response.data.exam_link,
                     prof_email: response.data.prof_email,
                     mins_left: diff_mins,
                     secs_left: diff_secs,
                 };
-                navigate('/test', { state: data });
+                navigate('/pre-verify', { state: data });
                  
             }
 
@@ -145,7 +134,7 @@ function StudentDashboard(props) {
             console.log(error);
             setError("Exam code is invalid");
           });
-    }
+    };
 
     return (
     <div 
@@ -195,7 +184,7 @@ function StudentDashboard(props) {
                         fontFamily: 'Roboto, monospace'
                     }}
                 >
-                    <b>Hey there,</b> {props.name?.split(" ")[0]}
+                    <b>Hey there,</b> {name?.split(" ")[0]}
                 </h1>
                 
                 <p style={{color: '#666666', fontSize: '1.1rem', marginBottom: '30px', fontWeight: '400'}}>
@@ -216,9 +205,9 @@ function StudentDashboard(props) {
                         label="Exam Code"
                         type="text"
                         fullWidth
-                        required={true}
+                        required
                         value={exam_code}
-                        onChange={(e)=>setExamCode(e.target.value)}
+                        onChange={(e) => setExamCode(e.target.value)}
                         placeholder="e.g., Interview Level 1"
                     />                    
                     <div style={{
@@ -271,19 +260,7 @@ function StudentDashboard(props) {
                 </div>
             </div>
         </div>
-    )
-}
-
-StudentDashboard.propTypes = {
-    logoutUser: PropTypes.func.isRequired,
-    auth: PropTypes.object.isRequired
+    );
 };
 
-const mapStateToProps = state => ({
-    auth: state.auth
-});
-
-export default connect(
-    mapStateToProps,
-    { logoutUser }
-)(StudentDashboard);
+export default CandidateDashboard;
