@@ -3,6 +3,7 @@ import swal from 'sweetalert';
 import * as cocoSsd from "@tensorflow-models/coco-ssd";
 import "@tensorflow/tfjs";
 import "./Detections.css";
+import * as faceapi from '@vladmandic/face-api';
 
 export default class Detection extends React.Component {
   videoRef = React.createRef();
@@ -11,9 +12,12 @@ export default class Detection extends React.Component {
   constructor(props) {
     super(props);
     this.state = {count: 0};
+    this.identityFrame = 0;
+    this.mismatchConsecutive = 0;
+    this.faceApiReady = false;
   }
 
-  componentDidMount() {
+  async componentDidMount() {
     if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
       const webCamPromise = navigator.mediaDevices
         .getUserMedia({
@@ -34,7 +38,14 @@ export default class Detection extends React.Component {
           });
         });
       const modelPromise = cocoSsd.load();
-      Promise.all([modelPromise, webCamPromise])
+
+      const faceApiPromise = Promise.all([
+        faceapi.nets.tinyFaceDetector.loadFromUri('https://cdn.jsdelivr.net/npm/@vladmandic/face-api/model/'),
+        faceapi.nets.faceLandmark68Net.loadFromUri('https://cdn.jsdelivr.net/npm/@vladmandic/face-api/model/'),
+        faceapi.nets.faceRecognitionNet.loadFromUri('https://cdn.jsdelivr.net/npm/@vladmandic/face-api/model/'),
+      ]).then(() => { this.faceApiReady = true; }).catch((err) => { console.error('face-api load failed', err); });
+
+      Promise.all([modelPromise, webCamPromise, faceApiPromise])
         .then(values => {
           this.detectFrame(this.videoRef.current, values[0]);
         })
@@ -44,19 +55,50 @@ export default class Detection extends React.Component {
     }
   }
 
-  detectFrame = (video, model) => {
-    model.detect(video).then(predictions => {
+  detectFrame = async (video, model) => {
+    const predictions = await model.detect(video);
 
-      if (this.canvasRef.current) {
-        
-        this.renderPredictions(predictions);
-        requestAnimationFrame(() => {
-          this.detectFrame(video, model);
-        });
-      } else {
-        return false;
+    if (this.canvasRef.current) {
+      this.renderPredictions(predictions);
+
+      // Identity verification every N frames, if baseline provided and models ready
+      this.identityFrame++;
+      const every = 20;
+      const baseline = this.props.BaselineDescriptor;
+      const baselineReady = Array.isArray(baseline) && baseline.length >= 64;
+      if (this.faceApiReady && baselineReady && (this.identityFrame % every === 0)) {
+        try {
+          const det = await faceapi
+            .detectSingleFace(video, new faceapi.TinyFaceDetectorOptions({ inputSize: 320, scoreThreshold: 0.5 }))
+            .withFaceLandmarks()
+            .withFaceDescriptor();
+          if (det && det.descriptor) {
+            const current = Array.from(det.descriptor);
+            const threshold = 0.55;
+            const dist = Math.sqrt(current.reduce((sum, v, i) => sum + Math.pow(v - (baseline[i] || 0), 2), 0));
+            if (dist > threshold) {
+              this.mismatchConsecutive += 1;
+              if (this.mismatchConsecutive >= 2) {
+                swal('Identity Mismatch', `Face does not match baseline (distance: ${dist.toFixed(3)}).`, 'error');
+                if (typeof this.props.IdentityMismatch === 'function') this.props.IdentityMismatch(dist);
+                this.mismatchConsecutive = 0;
+              }
+            } else {
+              this.mismatchConsecutive = 0;
+            }
+          }
+        } catch (err) {
+          // ignore intermittent errors
+          // console.warn('identity check error', err);
+        }
       }
-    });
+
+      requestAnimationFrame(() => {
+        this.detectFrame(video, model);
+      });
+    } else {
+      return false;
+    }
   };
   
   renderPredictions = predictions => {

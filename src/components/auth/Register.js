@@ -18,7 +18,8 @@ const Register = () => {
     errors: {}
   });
 
-  // Password visibility states
+  const [localErrors, setLocalErrors] = useState({});
+
   const [showPassword, setShowPassword] = useState(false);
   const [showPassword2, setShowPassword2] = useState(false);
 
@@ -34,8 +35,68 @@ const Register = () => {
         ...prev,
         errors: errors
       }));
+      setLocalErrors({});
     }
   }, [errors]);
+
+  const validateField = (name, value) => {
+    let error = "";
+    
+    switch (name) {
+      case "name":
+        if (!value || value.trim() === "") {
+          error = "Full name is required";
+        } else if (value.trim().length < 2) {
+          error = "Name must be at least 2 characters long";
+        }
+        break;
+      
+      case "email":
+        if (!value || value.trim() === "") {
+          error = "Email is required";
+        } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) {
+          error = "Please enter a valid email address";
+        }
+        break;
+      
+      case "password":
+        if (!value || value.trim() === "") {
+          error = "Password is required";
+        } else if (value.length < 6) {
+          error = "Password must be at least 6 characters long";
+        }
+        break;
+      
+      case "password2":
+        if (!value || value.trim() === "") {
+          error = "Please confirm your password";
+        } else if (value !== formData.password) {
+          error = "Passwords do not match";
+        }
+        break;
+      
+      default:
+        break;
+    }
+    
+    return error;
+  };
+
+  const validateAllFields = () => {
+    const newErrors = {};
+    
+    const fieldsToValidate = ['name', 'email', 'password', 'password2'];
+    
+    fieldsToValidate.forEach(field => {
+      const error = validateField(field, formData[field]);
+      if (error) {
+        newErrors[field] = error;
+      }
+    });
+    
+    setLocalErrors(newErrors);
+    return Object.keys(newErrors).length === 0;
+  };
 
   useEffect(() => {
     const style = document.createElement('style');
@@ -223,10 +284,26 @@ const Register = () => {
   }, []);
 
   const onChange = (e) => {
+    const { id } = e.target;
     setFormData({
       ...formData,
       [e.target.id]: e.target.value
     });
+    if (localErrors[id]) {
+      setLocalErrors(prev => ({
+        ...prev,
+        [id]: ""
+      }));
+    }
+    if (formData.errors[id]) {
+      setFormData(prev => ({
+        ...prev,
+        errors: {
+          ...prev.errors,
+          [id]: ""
+        }
+      }));
+    }
   };
 
   const togglePasswordVisibility = () => {
@@ -237,16 +314,12 @@ const Register = () => {
     setShowPassword2(!showPassword2);
   };
 
-  // const onToggle = (e) => {
-  //   setFormData({
-  //     ...formData,
-  //     [e.target.id]: !formData.userType
-  //   });
-  // };
-
   const onSubmit = (e) => {
     e.preventDefault();
-    if (auth.loading) return; // prevent double submit while loading
+    if (auth.loading) return;
+    if (!validateAllFields()) {
+      return;
+    }
     const newUser = {
       name: formData.name,
       email: formData.email,
@@ -255,6 +328,10 @@ const Register = () => {
       userType: formData.userType,
     };
     dispatch(registerUser(newUser, navigate));
+  };
+
+  const getFieldError = (fieldName) => {
+    return formData.errors[fieldName] || localErrors[fieldName] || "";
   };
 
   return (
@@ -355,8 +432,8 @@ const Register = () => {
                 width: '100%',
                 paddingLeft: '15px',
                 height: '50px',
-                background: formData.errors.name ? 'rgba(255, 71, 87, 0.05)' : '#f8f9fa',
-                border: `2px solid ${formData.errors.name ? '#ff4757' : '#e9ecef'}`,
+                background: getFieldError('name') ? 'rgba(255, 71, 87, 0.05)' : '#f8f9fa',
+                border: `2px solid ${getFieldError('name') ? '#ff4757' : '#e9ecef'}`,
                 borderRadius: '12px',
                 color: '#1a1a1a',
                 fontSize: '16px',
@@ -366,9 +443,9 @@ const Register = () => {
                 boxSizing: 'border-box'
               }}
             />
-            {formData.errors.name && (
+            {getFieldError('name') && (
               <span style={{color: '#ff4757', fontSize: '14px', marginTop: '5px', display: 'block'}}>
-                {formData.errors.name}
+                {getFieldError('name')}
               </span>
             )}
           </div>
@@ -387,8 +464,8 @@ const Register = () => {
                 width: '100%',
                 paddingLeft: '15px',
                 height: '50px',
-                background: formData.errors.email ? 'rgba(255, 71, 87, 0.05)' : '#f8f9fa',
-                border: `2px solid ${formData.errors.email ? '#ff4757' : '#e9ecef'}`,
+                background: getFieldError('email') ? 'rgba(255, 71, 87, 0.05)' : '#f8f9fa',
+                border: `2px solid ${getFieldError('email') ? '#ff4757' : '#e9ecef'}`,
                 borderRadius: '12px',
                 color: '#1a1a1a',
                 fontSize: '16px',
@@ -398,9 +475,9 @@ const Register = () => {
                 boxSizing: 'border-box'
               }}
             />
-            {formData.errors.email && (
+            {getFieldError('email') && (
               <span style={{color: '#ff4757', fontSize: '14px', marginTop: '5px', display: 'block'}}>
-                {formData.errors.email}
+                {getFieldError('email')}
               </span>
             )}
           </div>
@@ -420,8 +497,8 @@ const Register = () => {
                   width: '100%',
                   paddingLeft: '15px',
                   height: '50px',
-                  background: formData.errors.password ? 'rgba(255, 71, 87, 0.05)' : '#f8f9fa',
-                  border: `2px solid ${formData.errors.password ? '#ff4757' : '#e9ecef'}`,
+                  background: getFieldError('password') ? 'rgba(255, 71, 87, 0.05)' : '#f8f9fa',
+                  border: `2px solid ${getFieldError('password') ? '#ff4757' : '#e9ecef'}`,
                   borderRadius: '12px',
                   color: '#1a1a1a',
                   fontSize: '16px',
@@ -455,9 +532,9 @@ const Register = () => {
                 </i>
               </button>
             </div>
-            {formData.errors.password && (
+            {getFieldError('password') && (
               <span style={{color: '#ff4757', fontSize: '14px', marginTop: '5px', display: 'block'}}>
-                {formData.errors.password}
+                {getFieldError('password')}
               </span>
             )}
           </div>
@@ -477,8 +554,8 @@ const Register = () => {
                   width: '100%',
                   paddingLeft: '15px',
                   height: '50px',
-                  background: formData.errors.password2 ? 'rgba(255, 71, 87, 0.05)' : '#f8f9fa',
-                  border: `2px solid ${formData.errors.password2 ? '#ff4757' : '#e9ecef'}`,
+                  background: getFieldError('password2') ? 'rgba(255, 71, 87, 0.05)' : '#f8f9fa',
+                  border: `2px solid ${getFieldError('password2') ? '#ff4757' : '#e9ecef'}`,
                   borderRadius: '12px',
                   color: '#1a1a1a',
                   fontSize: '16px',
@@ -512,40 +589,13 @@ const Register = () => {
                 </i>
               </button>
             </div>
-            {formData.errors.password2 && (
+            {getFieldError('password2') && (
               <span style={{color: '#ff4757', fontSize: '14px', marginTop: '5px', display: 'block'}}>
-                {formData.errors.password2}
+                {getFieldError('password2')}
               </span>
             )}
           </div>
-          
-          {/* <div 
-            className="register-switch" 
-            style={{
-              marginBottom: '30px',
-              display: 'flex',
-              alignItems: 'center',
-              color: '#666666',
-              fontSize: '16px'
-            }}
-          >
-            <label style={{ display: 'flex', alignItems: 'center', cursor: 'pointer' }}>
-              Are you an instructor?
-              <input 
-                type="checkbox" 
-                id="userType" 
-                checked={formData.userType} 
-                onChange={onToggle}
-                style={{
-                  opacity: 0,
-                  position: 'absolute',
-                  pointerEvents: 'none'
-                }}
-              />
-              <span className="register-lever"></span>
-            </label>
-          </div> */}
-          
+
           <button
             type="submit"
             className="register-button-pseudo"

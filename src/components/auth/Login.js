@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useSelector, useDispatch } from "react-redux";
 import { loginUser } from "../../actions/authActions";
@@ -8,6 +8,8 @@ const Login = () => {
   const dispatch = useDispatch();
   const auth = useSelector(state => state.auth);
   const errors = useSelector(state => state.errors);
+
+  const [localErrors, setLocalErrors] = useState({});
   
   const [formData, setFormData] = useState({
     email: "",
@@ -15,7 +17,6 @@ const Login = () => {
     errors: {}
   });
 
-  // Password visibility state
   const [showPassword, setShowPassword] = useState(false);
 
   useEffect(() => {
@@ -30,8 +31,50 @@ const Login = () => {
         ...prev,
         errors: errors
       }));
+      setLocalErrors({});
     }
   }, [errors]);
+
+  const validateField = (name, value) => {
+    let error = "";
+    
+    switch (name) {
+      case "email":
+        if (!value || value.trim() === "") {
+          error = "Email is required";
+        } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) {
+          error = "Please enter a valid email address";
+        }
+        break;
+      
+      case "password":
+        if (!value || value.trim() === "") {
+          error = "Password is required";
+        }
+        break;
+      
+      default:
+        break;
+    }
+    
+    return error;
+  };
+
+  const validateAllFields = () => {
+    const newErrors = {};
+    
+    const fieldsToValidate = ['email', 'password'];
+    
+    fieldsToValidate.forEach(field => {
+      const error = validateField(field, formData[field]);
+      if (error) {
+        newErrors[field] = error;
+      }
+    });
+    
+    setLocalErrors(newErrors);
+    return Object.keys(newErrors).length === 0;
+  };
 
   useEffect(() => {
     const style = document.createElement('style');
@@ -193,10 +236,28 @@ const Login = () => {
   }, []);
 
   const onChange = (e) => {
+    const { id } = e.target;
     setFormData({
       ...formData,
       [e.target.id]: e.target.value
     });
+    if (localErrors[id]) {
+      setLocalErrors(prev => ({
+        ...prev,
+        [id]: ""
+      }));
+    }
+    if (formData.errors[id] || formData.errors.emailnotfound || formData.errors.passwordincorrect) {
+      setFormData(prev => ({
+        ...prev,
+        errors: {
+          ...prev.errors,
+          [id]: "",
+          emailnotfound: "",
+          passwordincorrect: ""
+        }
+      }));
+    }
   };
 
   const togglePasswordVisibility = () => {
@@ -205,12 +266,25 @@ const Login = () => {
 
   const onSubmit = (e) => {
     e.preventDefault();
-    if (auth.loading) return; // prevent double submits while loading
+    if (auth.loading) return;
+    if (!validateAllFields()) {
+      return;
+    }
     const userData = {
       email: formData.email,
       password: formData.password
     };
     dispatch(loginUser(userData));
+  };
+
+  const getFieldError = (fieldName) => {
+    if (fieldName === 'email') {
+      return formData.errors.email || formData.errors.emailnotfound || localErrors.email || "";
+    }
+    if (fieldName === 'password') {
+      return formData.errors.password || formData.errors.passwordincorrect || localErrors.password || "";
+    }
+    return "";
   };
 
   return (
@@ -312,8 +386,8 @@ const Login = () => {
                 width: '100%',
                 paddingLeft: '15px',
                 height: '50px',
-                background: (formData.errors.email || formData.errors.emailnotfound) ? 'rgba(255, 71, 87, 0.05)' : '#f8f9fa',
-                border: `2px solid ${(formData.errors.email || formData.errors.emailnotfound) ? '#ff4757' : '#e9ecef'}`,
+                background: getFieldError('email') ? 'rgba(255, 71, 87, 0.05)' : '#f8f9fa',
+                border: `2px solid ${getFieldError('email') ? '#ff4757' : '#e9ecef'}`,
                 borderRadius: '12px',
                 color: '#1a1a1a',
                 fontSize: '16px',
@@ -323,10 +397,9 @@ const Login = () => {
                 boxSizing: 'border-box'
               }}
             />
-            {(formData.errors.email || formData.errors.emailnotfound) && (
+            {getFieldError('email') && (
               <span style={{color: '#ff4757', fontSize: '14px', marginTop: '5px', display: 'block'}}>
-                {formData.errors.email}
-                {formData.errors.emailnotfound}
+                {getFieldError('email')}
               </span>
             )}
           </div>
@@ -346,8 +419,8 @@ const Login = () => {
                   width: '100%',
                   paddingLeft: '15px',
                   height: '50px',
-                  background: (formData.errors.password || formData.errors.passwordincorrect) ? 'rgba(255, 71, 87, 0.05)' : '#f8f9fa',
-                  border: `2px solid ${(formData.errors.password || formData.errors.passwordincorrect) ? '#ff4757' : '#e9ecef'}`,
+                  background: getFieldError('password') ? 'rgba(255, 71, 87, 0.05)' : '#f8f9fa',
+                  border: `2px solid ${getFieldError('password') ? '#ff4757' : '#e9ecef'}`,
                   borderRadius: '12px',
                   color: '#1a1a1a',
                   fontSize: '16px',
@@ -381,10 +454,9 @@ const Login = () => {
                 </i>
               </button>
             </div>
-            {(formData.errors.password || formData.errors.passwordincorrect) && (
+            {getFieldError('password') && (
               <span style={{color: '#ff4757', fontSize: '14px', marginTop: '5px', display: 'block'}}>
-                {formData.errors.password}
-                {formData.errors.passwordincorrect}
+                {getFieldError('password')}
               </span>
             )}
           </div>

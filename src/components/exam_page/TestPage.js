@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import Detection from './Object_Detection';
 import swal from 'sweetalert';
 import { Navigate, useNavigate, useLocation } from "react-router-dom";
@@ -16,6 +16,8 @@ function TestPage() {
   const [prohibited_object_found, setProhibitedObjectFound] = useState(false);
   const [tab_change_count, setTabChangeCount] = useState(0);
   const [key_press_count, setKeyPressCount] = useState(0);
+  const [identity_mismatch, setIdentityMismatch] = useState(false);
+  const baselineReady = Array.isArray(location.state?.preverify_face_descriptor) && (location.state?.preverify_face_descriptor?.length >= 64);
 
   function update_mobile_phone_found(){
     setMobilePhoneFound(true);
@@ -29,6 +31,9 @@ function TestPage() {
   function update_multiple_faces_visible(){
     setMultipleFacesVisible(true);
   }
+  function update_identity_mismatch(){
+    setIdentityMismatch(true);
+  }
 
   const sendLogsToServer = useCallback(() => {
     API.post(`/api/logs/update`, {
@@ -41,6 +46,7 @@ function TestPage() {
       face_not_visible: face_not_visible,
       prohibited_object_found: prohibited_object_found,
       multiple_faces_found: multiple_faces_visible,
+      identity_mismatch: identity_mismatch,
     })
       .then(function (response) {
         console.log(response);
@@ -48,7 +54,7 @@ function TestPage() {
       .catch(function (error) {
         console.log(error);
       });
-  }, [location.state?.exam_code, location.state?.student_name, location.state?.student_email, key_press_count, tab_change_count, mobile_phone_found, face_not_visible, prohibited_object_found, multiple_faces_visible]);
+  }, [location.state?.exam_code, location.state?.student_name, location.state?.student_email, key_press_count, tab_change_count, mobile_phone_found, face_not_visible, prohibited_object_found, multiple_faces_visible, identity_mismatch]);
 
     const getPreviousLogs = useCallback(() => {
       API.get(`/api/logs/logByEmail?exam_code=${location.state?.exam_code}&student_email=${location.state?.student_email}`) // Updated
@@ -66,25 +72,80 @@ function TestPage() {
         });
     }, [location.state?.exam_code, location.state?.student_email]);
 
-  const handleVisibilityChange = () => {
-    if (document.hidden) {
-      setTabChangeCount(prev => prev + 1);
-      swal("Tab Switch Detected", "Action has been Recorded", "error");
-    }
-  };
+  // Kick off an initial log create/update so subsequent updates succeed
+  const initialLogPostRef = useRef(false);
+  useEffect(() => {
+    if (initialLogPostRef.current) return;
+    if (!location.state?.exam_code || !location.state?.student_email) return;
+    sendLogsToServer();
+    initialLogPostRef.current = true;
+  }, [sendLogsToServer, location.state?.exam_code, location.state?.student_email]);
 
-  const handleContextMenu = (event) => {
+  // Push updates whenever flags or counters change
+  useEffect(() => {
+    if (!location.state?.exam_code || !location.state?.student_email) return;
+    sendLogsToServer();
+  }, [mobile_phone_found, prohibited_object_found, face_not_visible, multiple_faces_visible, identity_mismatch, tab_change_count, key_press_count, sendLogsToServer, location.state?.exam_code, location.state?.student_email]);
+
+  // Periodic autosave of logs during the exam
+  useEffect(() => {
+    const id = setInterval(() => {
+      if (!location.state?.exam_code || !location.state?.student_email) return;
+      sendLogsToServer();
+    }, 30000); // every 30s
+    return () => clearInterval(id);
+  }, [sendLogsToServer, location.state?.exam_code, location.state?.student_email]);
+
+  // Dedup tab switch increments across multiple events
+  const lastTabSwitchRef = useRef(0);
+  const visibilityTimeoutRef = useRef(null);
+
+  const handleVisibilityChange = useCallback(() => {
+    if (document.visibilityState === 'hidden') {
+      if (visibilityTimeoutRef.current) clearTimeout(visibilityTimeoutRef.current);
+      visibilityTimeoutRef.current = setTimeout(() => {
+        if (document.visibilityState === 'hidden' && !document.hasFocus()) {
+          const now = Date.now();
+          if (now - lastTabSwitchRef.current > 1500) {
+            lastTabSwitchRef.current = now;
+            setTabChangeCount(prev => prev + 1);
+            swal("Tab Switch Detected", "Action has been Recorded", "error");
+          }
+        }
+      }, 300);
+    } else {
+      if (visibilityTimeoutRef.current) {
+        clearTimeout(visibilityTimeoutRef.current);
+        visibilityTimeoutRef.current = null;
+      }
+    }
+  }, []);
+
+
+  const handleContextMenu = useCallback((event) => {
     event.preventDefault();
     swal("Right Click Disabled", "Action has been Recorded", "error");
-  };
+  }, []);
 
-  const handleKeyPress = (event) => {
+  const handleKeyPress = useCallback((event) => {
     if (event.ctrlKey || event.altKey) {
       event.preventDefault();
       setKeyPressCount(prev => prev + 1);
       swal("Prohibited Key Press", "Action has been Recorded", "error");
     }
-  };
+  }, []);
+
+  // Attach listeners once on mount with stable callbacks
+  useEffect(() => {
+    document.addEventListener('visibilitychange', handleVisibilityChange, false);
+    document.addEventListener('contextmenu', handleContextMenu, false);
+    document.addEventListener('keydown', handleKeyPress, false);
+    return () => {
+      document.removeEventListener('visibilitychange', handleVisibilityChange, false);
+      document.removeEventListener('contextmenu', handleContextMenu, false);
+      document.removeEventListener('keydown', handleKeyPress, false);
+    };
+  }, [handleVisibilityChange, handleContextMenu, handleKeyPress]);
 
   const handleSubmit = useCallback(() => {
     sendLogsToServer();
@@ -100,7 +161,7 @@ function TestPage() {
       timer: 1500
     });
     navigate('/dashboard');
-  }, [sendLogsToServer, navigate]);
+  }, [sendLogsToServer, navigate, handleVisibilityChange, handleContextMenu, handleKeyPress]);
 
   useEffect(() => {
     const style = document.createElement('style');
@@ -159,9 +220,6 @@ function TestPage() {
     `;
     document.head.appendChild(style);
     getPreviousLogs();
-    document.addEventListener('visibilitychange', handleVisibilityChange, false);
-    document.addEventListener('contextmenu', handleContextMenu, false);
-    document.addEventListener('keydown', handleKeyPress, false);
 
     const timer = setInterval(() => {
       if (secs_left > 0) {
@@ -177,9 +235,6 @@ function TestPage() {
 
     return () => {
       document.head.removeChild(style);
-      document.removeEventListener('visibilitychange', handleVisibilityChange, false);
-      document.removeEventListener('contextmenu', handleContextMenu, false);
-      document.removeEventListener('keydown', handleKeyPress, false);
       clearInterval(timer);
     };
   }, [mins_left, secs_left, getPreviousLogs, handleSubmit]);
@@ -400,7 +455,32 @@ function TestPage() {
               MultipleFacesVisible={update_multiple_faces_visible}
               MobilePhone={update_mobile_phone_found}
               ProhibitedObject={update_prohibited_object_found}
+              BaselineDescriptor={location.state?.preverify_face_descriptor}
+              IdentityMismatch={update_identity_mismatch}
             />
+            {/* Identity Status Badges */}
+            <div style={{ display: 'flex', justifyContent: 'center', gap: '12px', marginTop: '12px' }}>
+              <span style={{
+                padding: '6px 12px', borderRadius: '9999px', fontSize: '12px', fontWeight: 700,
+                background: baselineReady ? '#00d4aa' : '#ffa726', color: 'white'
+              }}>
+                Identity baseline: {baselineReady ? 'Ready' : 'Not set'}
+              </span>
+              <span style={{
+                padding: '6px 12px', borderRadius: '9999px', fontSize: '12px', fontWeight: 700,
+                background: identity_mismatch ? '#ff6b6b' : '#00d4aa', color: 'white'
+              }}>
+                Identity mismatch: {identity_mismatch ? 'Yes' : 'No'}
+              </span>
+            </div>
+
+            {/* Pre-Verify Snapshot Preview */}
+            {location.state?.preverify_snapshot && (
+              <div style={{ marginTop: '12px' }}>
+                <h5 style={{ margin: 0, fontSize: '0.95rem', fontWeight: 700, color: '#1a1a1a', textAlign: 'center' }}>Pre-Verify Snapshot</h5>
+                <img src={location.state?.preverify_snapshot} alt="preverify" style={{ maxWidth: '100%', borderRadius: '8px', border: '1px solid #eee' }} />
+              </div>
+            )}
           </div>
         </div>
       </div>

@@ -21,15 +21,31 @@ export const registerUser = (userData, navigate) =>
         M.toast({ html: 'Registration successful. Please log in.', classes: 'rounded cyan darken-2', displayLength: 3000 });
         navigate("/login");
       } else {
-        const msg = response?.data?.message || response?.data?.error || 'Registration failed';
+        const msg = response?.data?.detail || response?.data?.error || 'Registration failed';
         dispatch({ type: GET_ERRORS, payload: response.data });
         M.toast({ html: `Registration failed: ${msg}`, classes: 'rounded red darken-2', displayLength: 3500 });
       }
     } catch (error) {
       const errData = error.response?.data;
-      const msg = (typeof errData === 'string') 
-        ? errData 
-        : errData?.message || errData?.error || 'Registration failed';
+      let msg = 'Registration failed';
+
+      if (errData) {
+        if (typeof errData === 'string') {
+          msg = errData;
+        } else if (errData.detail) {
+          msg = errData.detail;
+        } else if (errData.message) {
+          msg = errData.message;
+        } else if (errData.error) {
+          msg = errData.error;
+        } else {
+          try {
+            msg = JSON.stringify(errData);
+          } catch (stringifyError) {
+            msg = 'Registration failed - Invalid error format';
+          }
+        }
+      }
       dispatch({ type: GET_ERRORS, payload: errData || { message: 'Registration failed' } });
       M.toast({ html: `Registration failed: ${msg}`, classes: 'rounded red darken-2', displayLength: 3500 });
       dispatch({ type: USER_LOADING_DONE });
@@ -48,15 +64,31 @@ export const loginUser = (userData) => async (dispatch) => {
       dispatch(setCurrentUser(decoded));
       M.toast({ html: 'Logged in successfully', classes: 'rounded cyan darken-2', displayLength: 2500 });
     } else {
-      const msg = response?.data?.message || response?.data?.error || 'Login failed';
+      const msg = response?.data?.detail || response?.data?.error || 'Login failed';
       dispatch({ type: GET_ERRORS, payload: response.data });
       M.toast({ html: `Login failed: ${msg}`, classes: 'rounded red darken-2', displayLength: 3500 });
     }
   } catch (error) {
     const errData = error.response?.data;
-    const msg = (typeof errData === 'string') 
-      ? errData 
-      : errData?.message || errData?.error || 'Login failed';
+      let msg = 'Login failed';
+
+      if (errData) {
+        if (typeof errData === 'string') {
+          msg = errData;
+        } else if (errData.detail) {
+          msg = errData.detail;
+        } else if (errData.message) {
+          msg = errData.message;
+        } else if (errData.error) {
+          msg = errData.error;
+        } else {
+          try {
+            msg = JSON.stringify(errData);
+          } catch (stringifyError) {
+            msg = 'Login failed - Invalid error format';
+          }
+        }
+      }
     dispatch({ type: GET_ERRORS, payload: errData || { message: 'Login failed' } });
     M.toast({ html: `Login failed: ${msg}`, classes: 'rounded red darken-2', displayLength: 3500 });
   }

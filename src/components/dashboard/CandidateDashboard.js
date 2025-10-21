@@ -114,7 +114,7 @@ const CandidateDashboard = ({ name, student_email }) => {
                     mins_left: diff_mins,
                     secs_left: diff_secs,
                 };
-                navigate('/test', { state: data });
+                navigate('/pre-verify', { state: data });
                  
             }
 
