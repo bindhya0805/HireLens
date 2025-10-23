@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import Box from '@mui/material/Box';
 import Table from '@mui/material/Table';
 import TableBody from '@mui/material/TableBody';
@@ -23,6 +23,110 @@ export const LogsTable = ({codes, codesLoading, codesError}) => {
   const [activeTab, setActiveTab] = useState(0);
   const [emailFilter, setEmailFilter] = useState('');
   const [dateFilter, setDateFilter] = useState('');
+
+  // Add CSS injection to handle Materialize conflicts (same as your dialog)
+  useEffect(() => {
+    const style = document.createElement('style');
+    style.textContent = `
+      /* Override Materialize CSS input styles for consistency */
+      .logs-table-container input:not([type]):not(.browser-default),
+      .logs-table-container input[type=text]:not(.browser-default),
+      .logs-table-container input[type=search]:not(.browser-default) {
+        border-bottom: none !important;
+        border: none !important;
+        background-color: transparent !important;
+        box-shadow: none !important;
+        height: auto !important;
+        margin: 0 !important;
+        padding: 4px 0 !important;
+      }
+      
+      .MuiInputBase-input.MuiOutlinedInput-input {
+        border-bottom: none !important;
+        border: none !important;
+        box-shadow: none !important;
+      }
+    `;
+    document.head.appendChild(style);
+
+    return () => {
+      if (document.head.contains(style)) {
+        document.head.removeChild(style);
+      }
+    };
+  }, []);
+
+  // Consistent TextField styling (same as your dialog)
+  const textFieldStyles = {
+    marginBottom: '20px',
+    '& .MuiInputLabel-root': {
+      color: '#64748b',
+      fontWeight: 500,
+      fontSize: '14px',
+    },
+    '& .MuiInputLabel-root.Mui-focused': {
+      color: '#06b6d4',
+    },
+    '& .MuiInputBase-root': {
+      backgroundColor: '#fafafa',
+      border: '1px solid #d9d9d9',
+      borderRadius: '6px',
+      padding: '4px 11px',
+      fontSize: '14px',
+      lineHeight: '1.5714285714285714',
+      position: 'relative',
+      display: 'inline-flex',
+      width: '100%',
+      minHeight: '32px',
+      color: 'rgba(0, 0, 0, 0.88)',
+      fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif',
+      transition: 'all 0.2s',
+      '&:hover': {
+        borderColor: '#4096ff',
+        backgroundColor: '#fafafa',
+      },
+      '&.Mui-focused': {
+        borderColor: '#06b6d4',
+        outline: '0',
+        boxShadow: '0 0 0 2px rgba(6, 182, 212, 0.1)',
+        backgroundColor: '#fff',
+      },
+    },
+    '& .MuiInputBase-input': {
+      padding: '4px 0',
+      height: 'auto',
+      minHeight: '22px',
+      lineHeight: '1.5714285714285714',
+      border: 'none !important',
+      borderBottom: 'none !important',
+      boxShadow: 'none !important',
+      '&::placeholder': {
+        color: '#bfbfbf',
+        opacity: 1,
+      },
+      '&:focus': {
+        border: 'none !important',
+        borderBottom: 'none !important',
+        boxShadow: 'none !important',
+        outline: 'none !important',
+      },
+    },
+    '& .MuiOutlinedInput-root': {
+      '& fieldset': {
+        border: 'none',
+      },
+      '&:hover fieldset': {
+        border: 'none',
+      },
+      '&.Mui-focused fieldset': {
+        border: 'none',
+      },
+    },
+    // Handle InputAdornment styles
+    '& .MuiInputAdornment-root': {
+      marginRight: '8px',
+    },
+  };
 
   const handleRowClick = (codeData, has_candidate_attended) => {
     if (!has_candidate_attended) {
@@ -225,7 +329,7 @@ export const LogsTable = ({codes, codesLoading, codesError}) => {
   );
 
   return (
-    <Box sx={{ width: '100%' }}>
+    <Box sx={{ width: '100%' }} className="logs-table-container">
       {/* Header Section */}
       <div style={{
         textAlign: 'center',
@@ -285,13 +389,18 @@ export const LogsTable = ({codes, codesLoading, codesError}) => {
             size="small"
             value={emailFilter}
             onChange={(e) => setEmailFilter(e.target.value)}
-            sx={{ minWidth: '250px' }}
+            sx={{
+              minWidth: '250px',
+              ...textFieldStyles
+            }}
             InputProps={{
               startAdornment: (
                 <InputAdornment position="start">
-                  <SearchIcon color="action" />
+                  <SearchIcon sx={{ color: '#64748b' }} />
                 </InputAdornment>
               ),
+              disableUnderline: true,
+              className: 'browser-default'
             }}
           />
           
@@ -301,13 +410,18 @@ export const LogsTable = ({codes, codesLoading, codesError}) => {
             size="small"
             value={dateFilter}
             onChange={(e) => setDateFilter(e.target.value)}
-            sx={{ minWidth: '250px' }}
+            sx={{
+              minWidth: '250px',
+              ...textFieldStyles
+            }}
             InputProps={{
               startAdornment: (
                 <InputAdornment position="start">
-                  <CalendarTodayIcon color="action" />
+                  <CalendarTodayIcon sx={{ color: '#64748b' }} />
                 </InputAdornment>
               ),
+              disableUnderline: true,
+              className: 'browser-default'
             }}
           />
         </div>

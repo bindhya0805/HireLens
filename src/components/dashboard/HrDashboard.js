@@ -4,16 +4,15 @@ import Button from '@mui/material/Button';
 import Dialog from '@mui/material/Dialog';
 import DialogActions from '@mui/material/DialogActions';
 import DialogContent from '@mui/material/DialogContent';
-import DialogContentText from '@mui/material/DialogContentText';
 import DialogTitle from '@mui/material/DialogTitle';
-import { AdapterDateFns } from '@mui/x-date-pickers/AdapterDateFns';
-import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider';
-import { DateTimePicker } from '@mui/x-date-pickers/DateTimePicker';
 import swal from 'sweetalert';
 import { useSelector } from "react-redux";
 import { useLocation, useNavigate } from "react-router-dom";
 import API from "../../actions/axios.js";
+import { DatePicker } from 'antd';
+import dayjs from 'dayjs';
 import { LogsTable } from "./LogsTable.js";
+import { Box } from "@mui/material";
 
 const HrDashboard = () => {
   const location = useLocation();
@@ -26,254 +25,313 @@ const HrDashboard = () => {
   const [exam_link, setExamLink] = useState("");
   const [date_time_start, setDateTimeStart] = useState(null);
   const [duration, setDuration] = useState(0);
-  const [exam_code, setExamCode] = useState("");
   const [student_email, setStudentEmail] = useState("");
   const [errorText, setErrorText] = useState("");
   const [loading, setLoading] = useState(false);
+  const [datePickerFocused, setDatePickerFocused] = useState(false);
+  const [datePickerHovered, setDatePickerHovered] = useState(false);
 
   const [codes, setCodes] = useState([]);
   const [codesLoading, setCodesLoading] = useState(false);
   const [codesError, setCodesError] = useState("");
 
+  const disabledDate = current => {
+    return current && current < dayjs().startOf('day');
+  };
+
+  const disabledDateTime = () => ({
+    disabledHours: () => {
+      const hours = [];
+      const currentHour = dayjs().hour();
+      for (let i = 0; i < currentHour; i++) {
+        hours.push(i);
+      }
+      return hours;
+    },
+    disabledMinutes: (selectedHour) => {
+      const minutes = [];
+      const currentHour = dayjs().hour();
+      const currentMinute = dayjs().minute();
+      
+      if (selectedHour === currentHour) {
+        for (let i = 0; i < currentMinute; i++) {
+          minutes.push(i);
+        }
+      }
+      return minutes;
+    },
+  });
+
+  const styles = {
+    container: {
+      background: 'radial-gradient(1000px 500px at -200px -200px, rgba(6,182,212,0.15) 0%, rgba(6,182,212,0) 60%), radial-gradient(1000px 500px at 120% 120%, rgba(99,102,241,0.12) 0%, rgba(99,102,241,0) 60%), linear-gradient(135deg, #0b1020 0%, #0e1a2b 45%, #0a1420 100%)',
+      minHeight: '100vh',
+      padding: '20px',
+      position: 'relative',
+      boxSizing: 'border-box',
+      display: 'flex',
+      flexDirection: 'column',
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: '30px',
+      paddingTop: '80px',
+    },
+    card: {
+      background: 'rgba(255, 255, 255, 0.96)',
+      backdropFilter: 'blur(24px)',
+      borderRadius: '20px',
+      padding: '30px',
+      boxShadow: '0 20px 40px rgba(0, 0, 0, 0.25), 0 0 0 1px rgba(255, 255, 255, 0.12)',
+      border: '1px solid rgba(6, 182, 212, 0.12)',
+      width: '100%',
+      maxWidth: '1200px',
+      color: '#0b1020',
+      position: 'relative',
+      zIndex: 2,
+      textAlign: 'center',
+    },
+    dialogPaper: {
+      background: 'rgba(255, 255, 255, 0.96)',
+      backdropFilter: 'blur(24px)',
+      border: '1px solid rgba(6, 182, 212, 0.12)',
+      borderRadius: '20px',
+      color: '#0b1020',
+      boxShadow: '0 20px 40px rgba(0, 0, 0, 0.25)',
+    },
+    dialogTitle: {
+      color: '#0b1020',
+      background: 'linear-gradient(45deg, #0b1020, #0e1a2b, #06b6d4)',
+      WebkitBackgroundClip: 'text',
+      WebkitTextFillColor: 'transparent',
+      fontWeight: 800,
+      fontFamily: 'Inter, system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, Noto Sans, sans-serif',
+      fontSize: '1.6rem',
+      textAlign: 'center',
+      padding: '20px 24px 10px',
+    },
+    dialogContent: {
+      padding: '20px 30px',
+    },
+    dialogActions: {
+      padding: '15px 30px 25px',
+      justifyContent: 'center',
+      gap: '10px',
+    },
+    primaryButton: {
+      background: 'linear-gradient(90deg, #06b6d4, #00d4aa)',
+      color: '#0b1020',
+      border: 'none',
+      borderRadius: '10px',
+      padding: '10px 24px',
+      fontWeight: 700,
+      textTransform: 'uppercase',
+      letterSpacing: '0.08em',
+      transition: 'transform 0.2s ease, box-shadow 0.2s ease',
+      margin: '0 6px',
+      boxShadow: '0 10px 20px rgba(0, 212, 170, 0.35)',
+      cursor: 'pointer',
+    },
+    secondaryButton: {
+      background: 'transparent',
+      color: '#0b1020',
+      border: '2px solid rgba(0,0,0,0.15)',
+      borderRadius: '10px',
+      padding: '10px 24px',
+      fontWeight: 700,
+      textTransform: 'uppercase',
+      letterSpacing: '0.08em',
+      transition: 'transform 0.2s ease, box-shadow 0.2s ease',
+      margin: '0 6px',
+      boxShadow: '0 8px 16px rgba(0,0,0,0.1)',
+      cursor: 'pointer',
+    },
+    textField: {
+      marginBottom: '20px',
+      '& .MuiInputLabel-root': {
+        color: '#64748b',
+        fontWeight: 500,
+        fontSize: '14px',
+        transform: 'translate(12px, -9px) scale(0.75)',
+        transformOrigin: 'top left',
+        background: 'rgba(255, 255, 255, 0.96)',
+        padding: '0 4px',
+        zIndex: 1,
+      },
+      '& .MuiInputLabel-root.Mui-focused': {
+        color: '#06b6d4',
+      },
+      '& .MuiInputBase-root': {
+        backgroundColor: '#fafafa',
+        border: '1px solid #d9d9d9',
+        borderRadius: '6px',
+        padding: '4px 11px',
+        fontSize: '14px',
+        lineHeight: '1.5714285714285714',
+        position: 'relative',
+        display: 'inline-flex',
+        width: '100%',
+        minHeight: '32px',
+        color: 'rgba(0, 0, 0, 0.88)',
+        fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif',
+        transition: 'all 0.2s',
+        '&:hover': {
+          borderColor: '#4096ff',
+          backgroundColor: '#fafafa',
+        },
+        '&.Mui-focused': {
+          borderColor: '#06b6d4',
+          outline: '0',
+          boxShadow: '0 0 0 2px rgba(6, 182, 212, 0.1)',
+          backgroundColor: '#fff',
+        },
+      },
+      '& .MuiInputBase-input': {
+        padding: '4px 0',
+        height: 'auto',
+        minHeight: '22px',
+        lineHeight: '1.5714285714285714',
+        '&::placeholder': {
+          color: '#bfbfbf',
+          opacity: 1,
+        },
+      },
+      '& .MuiOutlinedInput-root': {
+        '& fieldset': {
+          border: 'none',
+        },
+        '&:hover fieldset': {
+          border: 'none',
+        },
+        '&.Mui-focused fieldset': {
+          border: 'none',
+        },
+      },
+      '& .MuiInput-root': {
+        '&:before, &:after, &:hover:not(.Mui-disabled):before': {
+          borderBottom: '0 !important',
+          content: 'none',
+        },
+      },
+      '& .MuiInput-underline': {
+        '&:before, &:after, &:hover:not(.Mui-disabled):before': {
+          borderBottom: '0 !important',
+          content: 'none',
+        },
+      },
+      '& .MuiFilledInput-root': {
+        '&:before, &:after, &:hover:not(.Mui-disabled):before': {
+          borderBottom: '0 !important',
+          content: 'none',
+        },
+      },
+      '& .MuiFilledInput-underline': {
+        '&:before, &:after, &:hover:not(.Mui-disabled):before': {
+          borderBottom: '0 !important',
+          content: 'none',
+        },
+      },
+    },
+    datePickerContainer: {
+      marginBottom: '20px',
+      position: 'relative',
+      backgroundColor: datePickerFocused ? '#fff' : '#fafafa',
+      border: `1px solid ${datePickerFocused ? '#06b6d4' : (datePickerHovered ? '#4096ff' : '#d9d9d9')}`,
+      borderImage: 'none', 
+      borderRadius: '6px',
+      padding: '4px 11px',
+      fontSize: '14px',
+      lineHeight: '1.5714285714285714',
+      display: 'flex',
+      alignItems: 'center',
+      width: '100%',
+      minHeight: '32px',
+      fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif',
+      transition: 'all 0.2s',
+    },
+    datePickerLabel: {
+      position: 'absolute',
+      top: '-9px',
+      left: '12px',
+      fontSize: '14px',
+      fontWeight: 500,
+      transform: 'scale(0.75)',
+      transformOrigin: 'top left',
+      background: 'rgba(255, 255, 255, 0.96)',
+      padding: '0 4px',
+      zIndex: 1,
+      color: datePickerFocused ? '#06b6d4' : '#64748b',
+      transition: 'color 0.2s',
+    },
+    errorText: {
+      color: "#ff4757",
+      marginTop: '15px',
+      padding: '10px',
+      background: 'rgba(255, 71, 87, 0.1)',
+      borderRadius: '8px',
+      border: '1px solid rgba(255, 71, 87, 0.2)',
+      textAlign: 'center',
+      fontWeight: '500'
+    },
+    loadingContent: {
+      display: 'inline-flex',
+      alignItems: 'center',
+      justifyContent: 'center'
+    },
+    loadingIcon: {
+      width: 20,
+      height: 20,
+      marginRight: 8
+    }
+  };
+
   useEffect(() => {
     const style = document.createElement('style');
     style.textContent = `
-      @keyframes slideInUp {
-        from {
-          opacity: 0;
-          transform: translateY(30px);
-        }
-        to {
-          opacity: 1;
-          transform: translateY(0);
-        }
-      }
-      
-      .prof-container-pseudo::before {
-        content: '';
-        position: absolute;
-        top: 0;
-        left: 0;
-        right: 0;
-        bottom: 0;
-        background: radial-gradient(circle at 20% 80%, #06b6d4 0%, transparent 50%),
-                    radial-gradient(circle at 80% 20%, #6366f1 0%, transparent 50%);
-        opacity: 0.12;
-        z-index: 1;
-      }
-      
-      .prof-container-pseudo::after {
-        content: '';
-        position: absolute;
-        top: 0;
-        left: 0;
-        right: 0;
-        bottom: 0;
-        background-image: 
-          linear-gradient(rgba(6, 182, 212, 0.04) 1px, transparent 1px),
-          linear-gradient(90deg, rgba(99, 102, 241, 0.04) 1px, transparent 1px);
-        background-size: 50px 50px;
-        z-index: 1;
-      }
-      
-      .prof-button-pseudo::before {
-        content: '';
-        position: absolute;
-        top: 0;
-        left: -100%;
-        width: 100%;
-        height: 100%;
-        background: linear-gradient(90deg, transparent, rgba(6, 182, 212, 0.35), transparent);
-        transition: left 0.5s;
-      }
-      
-      .prof-button-pseudo:hover::before {
-        left: 100%;
-      }
-      
-      .prof-button-pseudo:hover {
-        transform: translateY(-1px);
-        box-shadow: 0 12px 30px rgba(0, 0, 0, 0.25);
-      }
-      
-      .prof-button-pseudo:active {
-        transform: translateY(0);
-      }
-      
-      .dialog-button-pseudo {
-        background: linear-gradient(90deg, #06b6d4, #00d4aa) !important;
-        color: #0b1020 !important;
-        border: none !important;
-        border-radius: 10px !important;
-        padding: 10px 24px !important;
-        font-weight: 700 !important;
-        text-transform: uppercase !important;
-        letter-spacing: 0.08em !important;
-        transition: transform 0.2s ease, box-shadow 0.2s ease !important;
-        margin: 0 6px !important;
-        box-shadow: 0 10px 20px rgba(0, 212, 170, 0.35) !important;
-      }
-      
-      .dialog-button-pseudo:hover {
-        transform: translateY(-1px) !important;
-        box-shadow: 0 12px 24px rgba(0, 0, 0, 0.25) !important;
-      }
-      
-      .dialog-button-secondary {
-        background: transparent !important;
-        color: #0b1020 !important;
-        border: 2px solid rgba(0,0,0,0.15) !important;
-        box-shadow: 0 8px 16px rgba(0,0,0,0.1) !important;
-      }
-      
-      .dialog-button-secondary:hover {
-        background: rgba(0,0,0,0.03) !important;
-      }
-      
-      .generate-button-pseudo {
-        background: linear-gradient(90deg, #06b6d4, #00d4aa) !important;
-        color: #0b1020 !important;
-        border: none !important; 
-        border-radius: 10px !important;
-        padding: 12px 24px !important;
-        font-weight: 700 !important;
-        text-transform: uppercase !important;
-        letter-spacing: 0.08em !important;
-        transition: transform 0.2s ease, box-shadow 0.2s ease !important;
-        margin-top: 18px !important;
-        box-shadow: 0 10px 20px rgba(0, 212, 170, 0.35) !important;
-      }
-      
-      .generate-button-pseudo:hover {
-        transform: translateY(-1px) !important;
-        box-shadow: 0 12px 24px rgba(0, 0, 0, 0.25) !important;
-      }
-      
-      .MuiDialog-paper {
-        background: rgba(255, 255, 255, 0.96) !important;
-        backdrop-filter: blur(24px) !important;
-        border: 1px solid rgba(6, 182, 212, 0.12) !important;
-        border-radius: 20px !important;
-        color: #0b1020 !important;
-        box-shadow: 0 20px 40px rgba(0, 0, 0, 0.25) !important;
-      }
-      
-      .MuiDialogTitle-root {
-        color: #0b1020 !important;
-        background: linear-gradient(45deg, #0b1020, #0e1a2b, #06b6d4);
-        -webkit-background-clip: text !important;
-        -webkit-text-fill-color: transparent !important;
-        font-weight: 800 !important;
-        font-family: 'Inter, system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, Noto Sans, sans-serif' !important;
-        font-size: 1.6rem !important;
-        text-align: center !important;
-        padding: 20px 24px 10px !important;
-      }
-      
-      .MuiDialogContent-root {
-        padding: 20px 30px !important;
-      }
-      
-      .MuiDialogContentText-root {
-        color: #64748b !important;
-        font-size: 1rem !important;
-        margin-bottom: 25px !important;
-        text-align: center !important;
-      }
-      
-      .MuiDialogActions-root {
-        padding: 15px 30px 25px !important;
-        justify-content: center !important;
-        gap: 10px !important;
-      }
-      
-      .MuiTextField-root .MuiInputLabel-root {
-        color: #64748b !important;
-        font-weight: 500 !important;
-      }
-      
-      .MuiTextField-root .MuiInputLabel-root.Mui-focused {
-        color: #06b6d4 !important;
-      }
-      
-      .MuiTextField-root .MuiInput-root {
-        color: #0b1020 !important;
-        font-size: 16px !important;
-      }
-      
-      .MuiTextField-root .MuiInput-underline:before {
+      /* Override Materialize CSS input styles with high specificity */
+      .MuiDialog-root input:not([type]):not(.browser-default),
+      .MuiDialog-root input[type=text]:not(.browser-default),
+      .MuiDialog-root input[type=password]:not(.browser-default),
+      .MuiDialog-root input[type=email]:not(.browser-default),
+      .MuiDialog-root input[type=url]:not(.browser-default),
+      .MuiDialog-root input[type=time]:not(.browser-default),
+      .MuiDialog-root input[type=date]:not(.browser-default),
+      .MuiDialog-root input[type=datetime]:not(.browser-default),
+      .MuiDialog-root input[type=datetime-local]:not(.browser-default),
+      .MuiDialog-root input[type=tel]:not(.browser-default),
+      .MuiDialog-root input[type=number]:not(.browser-default),
+      .MuiDialog-root input[type=search]:not(.browser-default) {
         border-bottom: none !important;
+        border: none !important;
+        background-color: transparent !important;
+        box-shadow: none !important;
+        height: auto !important;
+        margin: 0 !important;
+        padding: 4px 0 !important;
       }
       
-      .MuiTextField-root .MuiInput-underline:hover:not(.Mui-disabled):before {
+      /* Additional override for MUI specific classes */
+      .MuiInputBase-input.MuiOutlinedInput-input {
         border-bottom: none !important;
+        border: none !important;
+        box-shadow: none !important;
       }
       
-      .MuiTextField-root .MuiInput-underline:after {
+      /* Override focus states from Materialize */
+      .MuiDialog-root input:focus:not([type]):not(.browser-default),
+      .MuiDialog-root input:focus[type=text]:not(.browser-default),
+      .MuiDialog-root input:focus[type=password]:not(.browser-default),
+      .MuiDialog-root input:focus[type=email]:not(.browser-default),
+      .MuiDialog-root input:focus[type=url]:not(.browser-default),
+      .MuiDialog-root input:focus[type=time]:not(.browser-default),
+      .MuiDialog-root input:focus[type=date]:not(.browser-default),
+      .MuiDialog-root input:focus[type=datetime]:not(.browser-default),
+      .MuiDialog-root input:focus[type=datetime-local]:not(.browser-default),
+      .MuiDialog-root input:focus[type=tel]:not(.browser-default),
+      .MuiDialog-root input:focus[type=number]:not(.browser-default),
+      .MuiDialog-root input:focus[type=search]:not(.browser-default) {
         border-bottom: none !important;
-      }
-      
-      .MuiTextField-root .MuiInput-root.Mui-focused {
-        background-color: rgba(6, 182, 212, 0.02) !important;
-      }
-      
-      .MuiTextField-root .MuiOutlinedInput-root {
         border: none !important;
-      }
-      
-      .MuiTextField-root .MuiOutlinedInput-root .MuiOutlinedInput-notchedOutline {
-        border: none !important;
-      }
-      
-      .MuiTextField-root .MuiOutlinedInput-root:hover .MuiOutlinedInput-notchedOutline {
-        border: none !important;
-      }
-      
-      .MuiTextField-root .MuiOutlinedInput-root.Mui-focused .MuiOutlinedInput-notchedOutline {
-        border: none !important;
-      }
-      
-      .date-picker-container {
-        margin-bottom: 20px !important;
-        position: relative;
-      }
-      
-      .date-picker-label {
-        position: absolute;
-        top: -8px;
-        left: 0;
-        font-size: 12px;
-        color: #64748b;
-        font-weight: 500;
-        background: rgba(255, 255, 255, 0.96);
-        padding: 0 4px;
-        z-index: 1;
-      }
-      
-      .date-picker-label.focused {
-        color: #06b6d4 !important;
-      }
-      
-      @media (max-width: 768px) {
-        .responsive-container {
-          padding: 10px !important;
-        }
-        
-        .responsive-card {
-          padding: 30px 20px !important;
-        }
-        
-        .responsive-title {
-          font-size: 2rem !important;
-        }
-        
-        .MuiDialogContent-root {
-          padding: 15px 20px !important;
-        }
-        
-        .MuiDialogActions-root {
-          padding: 15px 20px 20px !important;
-        }
+        box-shadow: none !important;
       }
     `;
     document.head.appendChild(style);
@@ -284,6 +342,7 @@ const HrDashboard = () => {
       }
     };
   }, []);
+
 
   useEffect(() => {
     if (location?.state?.openCreateExam) {
@@ -297,7 +356,6 @@ const HrDashboard = () => {
     setExamLink("");
     setDateTimeStart(null);
     setDuration(0);
-    setExamCode("");
     setStudentEmail("");
     setErrorText("");
     setExamDialogOpen(false);
@@ -326,8 +384,6 @@ const HrDashboard = () => {
   }, []);
 
   const createExam = async () => {
-    setLoading(true);
-    setErrorText("");
     if (name === "") {
       setErrorText("Name of Exam cannot be empty");
       return;
@@ -344,10 +400,6 @@ const HrDashboard = () => {
       setErrorText("Duration cannot be 0");
       return;
     }
-    if (exam_code === "") {
-      setErrorText("Click Generate exam code to get an exam code first");
-      return;
-    }
     if (student_email === "") {
       setErrorText("Student email cannot be empty");
       return;
@@ -362,14 +414,17 @@ const HrDashboard = () => {
       setErrorText("Please select a date and time of the future");
       return;
     }
+    setLoading(true);
+    setErrorText("");
 
     try {
+      const generatedCode = generateCode();
       const response = await API.post(`/api/exams/createExam`, {
         name,
         exam_link,
         date_time_start,
         duration,
-        exam_code,
+        exam_code: generatedCode,
         prof_email,
         student_email,
       });
@@ -393,67 +448,41 @@ const HrDashboard = () => {
     for (let i = 0; i < length; i++) {
       result += characters.charAt(Math.floor(Math.random() * characters.length));
     }
-    setExamCode(result);
     navigator.clipboard.writeText(result);
+    return result;
   };
 
   return (
-    <div
-      className="prof-container-pseudo responsive-container"
-      style={{
-        background:
-          'radial-gradient(1000px 500px at -200px -200px, rgba(6,182,212,0.15) 0%, rgba(6,182,212,0) 60%), radial-gradient(1000px 500px at 120% 120%, rgba(99,102,241,0.12) 0%, rgba(99,102,241,0) 60%), linear-gradient(135deg, #0b1020 0%, #0e1a2b 45%, #0a1420 100%)',
-        minHeight: '100vh',
-        padding: '20px',
-        position: 'relative',
-        boxSizing: 'border-box',
-        display: 'flex',
-        flexDirection: 'column',
-        alignItems: 'center',
-        justifyContent: 'center',
-        gap: '30px',
-        paddingTop: '80px',
-      }}
-    >
-      <div
-        className="responsive-card"
-        style={{
-          background: 'rgba(255, 255, 255, 0.96)',
-          backdropFilter: 'blur(24px)',
-          borderRadius: '20px',
-          padding: '30px',
-          boxShadow: '0 20px 40px rgba(0, 0, 0, 0.25), 0 0 0 1px rgba(255, 255, 255, 0.12)',
-          border: '1px solid rgba(6, 182, 212, 0.12)',
-          width: '100%',
-          maxWidth: '1200px',
-          color: '#0b1020',
-          position: 'relative',
-          zIndex: 2,
-          animation: 'slideInUp 0.8s ease-out',
-          textAlign: 'center',
-        }}
-      >
+    <div style={styles.container}>
+      <div style={styles.card}>
         <LogsTable codes={codes} codesLoading={codesLoading} codesError={codesError} fetchExamCodes={fetchExamCodes} />
       </div>
 
       <Dialog
         open={examDialogOpen}
-        onClose={closeExamDialog}
+        onClose={(_event, reason) => {
+          if (reason === 'backdropClick') return;
+          closeExamDialog();
+        }}
         aria-labelledby="form-dialog-title"
         repositionOnUpdate={false}
         maxWidth="sm"
         fullWidth
+        PaperProps={{
+          style: styles.dialogPaper
+        }}
       >
-        <DialogTitle id="form-dialog-title">Create New Exam</DialogTitle>
-        <DialogContent>
-          <DialogContentText>
-            Enter details for the interview. Press Generate to create an exam code and share it with candidates.
-          </DialogContentText>
-
+        <DialogTitle 
+          id="form-dialog-title"
+          style={styles.dialogTitle}
+        >
+          Create New Interview
+        </DialogTitle>
+        
+        <DialogContent style={styles.dialogContent}>
           <TextField
             autoFocus
-            margin="dense"
-            variant="standard"
+            variant="outlined"
             id="name"
             label="Interview Name"
             type="text"
@@ -462,132 +491,138 @@ const HrDashboard = () => {
             value={name}
             onChange={(e) => setName(e.target.value)}
             placeholder="e.g., Interview Level 1"
+            InputProps={{ disableUnderline: true }}
+            sx={styles.textField}
           />
 
           <TextField
             id="examLink"
             name="examLink"
             label="Interview Link"
-            margin="dense"
-            variant="standard"
+            variant="outlined"
             value={exam_link}
             onChange={(e) => setExamLink(e.target.value)}
             required
             fullWidth
             placeholder="https://example.com/exam"
+            InputProps={{ disableUnderline: true }}
+            sx={styles.textField}
           />
 
           <TextField
             id="studentEmail"
             name="studentEmail"
             label="Candidate Email"
-            margin="dense"
-            variant="standard"
+            variant="outlined"
             type="email"
             value={student_email}
             onChange={(e) => setStudentEmail(e.target.value)}
             required
             fullWidth
             placeholder="candidate@example.com"
+            InputProps={{ disableUnderline: true }}
+            sx={styles.textField}
           />
 
-          <div style={{ marginBottom: '20px', marginTop: '15px' }}>
-            <LocalizationProvider dateAdapter={AdapterDateFns}>
-              <DateTimePicker
-                renderInput={(params) => (
-                  <TextField
-                    {...params}
-                    variant="standard"
-                    margin="dense"
-                    fullWidth
-                    placeholder="Pick date & time"
-                    InputProps={{
-                      ...params.InputProps,
-                      style: { fontSize: '16px' }
-                    }}
-                  />
-                )}
-                label="Interview Date & Time *"
-                value={date_time_start}
-                onChange={(newValue) => setDateTimeStart(newValue)}
-                disablePast
-              />
-            </LocalizationProvider>
-          </div>
+          <Box 
+            style={styles.datePickerContainer}
+            onMouseEnter={() => setDatePickerHovered(true)}
+            onMouseLeave={() => setDatePickerHovered(false)}
+          >
+            <label style={styles.datePickerLabel}>
+              Interview Date & Time *
+            </label>
+            <DatePicker
+              format="YYYY-MM-DD HH:mm:ss"
+              disabledDate={disabledDate}
+              disabledTime={disabledDateTime}
+              showTime={{ 
+                defaultOpenValue: dayjs('09:00', 'HH:mm'),
+                format: 'HH:mm'
+              }}
+              value={date_time_start ? dayjs(date_time_start) : null}
+              onChange={(date) => {
+                setDateTimeStart(date ? date.toDate() : null);
+              }}
+              onFocus={() => setDatePickerFocused(true)}
+              onBlur={() => {
+                setTimeout(() => {
+                  setDatePickerFocused(false);
+                }, 100);
+              }}
+              onOpenChange={(open) => {
+                if (!open) {
+                  setTimeout(() => {
+                    setDatePickerFocused(false);
+                  }, 100);
+                }
+              }}
+              placeholder=""
+              style={{ 
+                width: '100%',
+                border: 'none',
+                outline: 'none',
+                backgroundColor: 'transparent',
+                boxShadow: 'none',
+                fontSize: '14px',
+                fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif',
+                padding: '4px 0',
+                minHeight: '22px',
+              }}
+              popupStyle={{
+                zIndex: 99999,
+              }}
+            />
+          </Box>
 
           <TextField
             id="duration"
             name="duration"
             label="Duration (minutes)"
-            margin="dense"
-            variant="standard"
-            type="number"
+            variant="outlined"
+            type="text"
             value={duration}
-            onChange={(e) => setDuration(Number(e.target.value))}
+            onChange={(e) => {
+              const value = e.target.value.replace(/\D/g, '').slice(0, 2);
+              setDuration(value ? Number(value) : '');
+            }}
             required
             fullWidth
             placeholder="60"
-          />
-
-          <TextField
-            id="exam_code"
-            name="exam_code"
-            label="Generated Interview Code"
-            margin="dense"
-            variant="standard"
-            value={exam_code}
-            disabled
-            fullWidth
-            placeholder="Click Generate to create code"
+            inputProps={{ maxLength: 2 }}
+            InputProps={{ disableUnderline: true }}
+            sx={styles.textField}
           />
 
           {errorText && (
-            <div style={{
-              color: "#ff4757",
-              marginTop: '15px',
-              padding: '10px',
-              background: 'rgba(255, 71, 87, 0.1)',
-              borderRadius: '8px',
-              border: '1px solid rgba(255, 71, 87, 0.2)',
-              textAlign: 'center',
-              fontWeight: '500'
-            }}>
+            <div style={styles.errorText}>
               {errorText}
             </div>
           )}
-
-          <div style={{ textAlign: 'center' }}>
-            <Button
-              onClick={generateCode}
-              className="generate-button-pseudo"
-            >
-              Generate Exam Code
-            </Button>
-          </div>
         </DialogContent>
 
-        <DialogActions>
+        <DialogActions style={styles.dialogActions}>
           <Button
             onClick={closeExamDialog}
-            className="dialog-button-pseudo dialog-button-secondary"
+            style={styles.secondaryButton}
           >
             Cancel
           </Button>
           <Button
             onClick={createExam}
-            className="dialog-button-pseudo"
+            style={styles.primaryButton}
           >
             {loading ? (
-              <span style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>
+              <span style={styles.loadingContent}>
                 <img
                   src="/icons/loading-circle.svg"
                   alt="Loading"
-                  style={{ width: 20, height: 20, marginRight: 8 }}
+                  style={styles.loadingIcon}
                 />
-                Creating Exam...
+                Creating Interview...
               </span>
             ) : (
-              'Create Exam'
+              'Create Interview'
             )}
           </Button>
         </DialogActions>

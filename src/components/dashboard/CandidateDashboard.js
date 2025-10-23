@@ -74,6 +74,53 @@ const CandidateDashboard = ({ name, student_email }) => {
             .student-button-pseudo:active {
                 transform: translateY(0);
             }
+
+            /* Override Materialize CSS input styles for CandidateDashboard */
+            .candidate-dashboard-container input:not([type]):not(.browser-default),
+            .candidate-dashboard-container input[type=text]:not(.browser-default),
+            .candidate-dashboard-container input[type=password]:not(.browser-default),
+            .candidate-dashboard-container input[type=email]:not(.browser-default),
+            .candidate-dashboard-container input[type=url]:not(.browser-default),
+            .candidate-dashboard-container input[type=time]:not(.browser-default),
+            .candidate-dashboard-container input[type=date]:not(.browser-default),
+            .candidate-dashboard-container input[type=datetime]:not(.browser-default),
+            .candidate-dashboard-container input[type=datetime-local]:not(.browser-default),
+            .candidate-dashboard-container input[type=tel]:not(.browser-default),
+            .candidate-dashboard-container input[type=number]:not(.browser-default),
+            .candidate-dashboard-container input[type=search]:not(.browser-default) {
+                border-bottom: none !important;
+                border: none !important;
+                background-color: transparent !important;
+                box-shadow: none !important;
+                height: auto !important;
+                margin: 0 !important;
+                padding: 4px 0 !important;
+            }
+            
+            /* Additional override for MUI specific classes */
+            .MuiInputBase-input.MuiOutlinedInput-input {
+                border-bottom: none !important;
+                border: none !important;
+                box-shadow: none !important;
+            }
+            
+            /* Override focus states from Materialize */
+            .candidate-dashboard-container input:focus:not([type]):not(.browser-default),
+            .candidate-dashboard-container input:focus[type=text]:not(.browser-default),
+            .candidate-dashboard-container input:focus[type=password]:not(.browser-default),
+            .candidate-dashboard-container input:focus[type=email]:not(.browser-default),
+            .candidate-dashboard-container input:focus[type=url]:not(.browser-default),
+            .candidate-dashboard-container input:focus[type=time]:not(.browser-default),
+            .candidate-dashboard-container input:focus[type=date]:not(.browser-default),
+            .candidate-dashboard-container input:focus[type=datetime]:not(.browser-default),
+            .candidate-dashboard-container input:focus[type=datetime-local]:not(.browser-default),
+            .candidate-dashboard-container input:focus[type=tel]:not(.browser-default),
+            .candidate-dashboard-container input:focus[type=number]:not(.browser-default),
+            .candidate-dashboard-container input:focus[type=search]:not(.browser-default) {
+                border-bottom: none !important;
+                border: none !important;
+                box-shadow: none !important;
+            }
         `;
         document.head.appendChild(style);
 
@@ -83,6 +130,105 @@ const CandidateDashboard = ({ name, student_email }) => {
             }
         };
     }, []);
+
+    // Consistent TextField styling (same as your dialog and LogsTable)
+    const textFieldStyles = {
+        marginBottom: '20px',
+        '& .MuiInputLabel-root': {
+            color: '#64748b',
+            fontWeight: 500,
+            fontSize: '14px',
+            transform: 'translate(12px, -9px) scale(0.75)',
+            transformOrigin: 'top left',
+            background: 'rgba(255, 255, 255, 0.96)',
+            padding: '0 4px',
+            zIndex: 1,
+        },
+        '& .MuiInputLabel-root.Mui-focused': {
+            color: '#06b6d4',
+        },
+        '& .MuiInputBase-root': {
+            backgroundColor: '#fafafa',
+            border: '1px solid #d9d9d9',
+            borderImage: 'none',
+            borderRadius: '6px',
+            padding: '4px 11px',
+            fontSize: '14px',
+            lineHeight: '1.5714285714285714',
+            position: 'relative',
+            display: 'inline-flex',
+            width: '100%',
+            minHeight: '32px',
+            color: 'rgba(0, 0, 0, 0.88)',
+            fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif',
+            transition: 'all 0.2s',
+            '&:hover': {
+                borderColor: '#4096ff',
+                backgroundColor: '#fafafa',
+            },
+            '&.Mui-focused': {
+                borderColor: '#06b6d4',
+                outline: '0',
+                boxShadow: '0 0 0 2px rgba(6, 182, 212, 0.1)',
+                backgroundColor: '#fff',
+            },
+        },
+        '& .MuiInputBase-input': {
+            padding: '4px 0',
+            height: 'auto',
+            minHeight: '22px',
+            lineHeight: '1.5714285714285714',
+            border: 'none !important',
+            borderBottom: 'none !important',
+            boxShadow: 'none !important',
+            '&::placeholder': {
+                color: '#bfbfbf',
+                opacity: 1,
+            },
+            '&:focus': {
+                border: 'none !important',
+                borderBottom: 'none !important',
+                boxShadow: 'none !important',
+                outline: 'none !important',
+            },
+        },
+        '& .MuiOutlinedInput-root': {
+            '& fieldset': {
+                border: 'none',
+            },
+            '&:hover fieldset': {
+                border: 'none',
+            },
+            '&.Mui-focused fieldset': {
+                border: 'none',
+            },
+        },
+        // Remove all underlines for standard variant (comprehensive approach)
+        '& .MuiInput-root': {
+            '&:before, &:after, &:hover:not(.Mui-disabled):before': {
+                borderBottom: '0 !important',
+                content: 'none',
+            },
+        },
+        '& .MuiInput-underline': {
+            '&:before, &:after, &:hover:not(.Mui-disabled):before': {
+                borderBottom: '0 !important',
+                content: 'none',
+            },
+        },
+        '& .MuiFilledInput-root': {
+            '&:before, &:after, &:hover:not(.Mui-disabled):before': {
+                borderBottom: '0 !important',
+                content: 'none',
+            },
+        },
+        '& .MuiFilledInput-underline': {
+            '&:before, &:after, &:hover:not(.Mui-disabled):before': {
+                borderBottom: '0 !important',
+                content: 'none',
+            },
+        },
+    };
 
     const checkExamCode = () => {
         // send exam code to server
@@ -137,21 +283,21 @@ const CandidateDashboard = ({ name, student_email }) => {
     };
 
     return (
-    <div 
-      className="student-container-pseudo responsive-container" 
-      style={{
-        background: 'linear-gradient(135deg, #1a1a1a 0%, #2d2d2d 50%, #000000 100%)',
-        minHeight: '100vh',
-        padding: '20px',
-        position: 'relative',
-        boxSizing: 'border-box',
-        display: 'flex',
-        flexDirection: 'column',
-        alignItems: 'center',
-        justifyContent: 'center',
-        gap: '30px'
-      }}
-    >
+        <div 
+            className="student-container-pseudo responsive-container candidate-dashboard-container" 
+            style={{
+                background: 'linear-gradient(135deg, #1a1a1a 0%, #2d2d2d 50%, #000000 100%)',
+                minHeight: '100vh',
+                padding: '20px',
+                position: 'relative',
+                boxSizing: 'border-box',
+                display: 'flex',
+                flexDirection: 'column',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: '30px'
+            }}
+        >
             {/* Welcome Card */}
             <div 
                 className="responsive-card" 
@@ -199,8 +345,7 @@ const CandidateDashboard = ({ name, student_email }) => {
                 }}>
                     <TextField
                         autoFocus
-                        margin="dense"
-                        variant="standard"
+                        variant="outlined"
                         id="exam_code"
                         label="Exam Code"
                         type="text"
@@ -208,7 +353,12 @@ const CandidateDashboard = ({ name, student_email }) => {
                         required
                         value={exam_code}
                         onChange={(e) => setExamCode(e.target.value)}
-                        placeholder="e.g., Interview Level 1"
+                        placeholder="e.g., ABC123"
+                        InputProps={{ 
+                            disableUnderline: true,
+                            className: 'browser-default'
+                        }}
+                        sx={textFieldStyles}
                     />                    
                     <div style={{
                         display: 'flex',
