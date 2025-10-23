@@ -26,7 +26,6 @@ const HrDashboard = () => {
   const [exam_link, setExamLink] = useState("");
   const [date_time_start, setDateTimeStart] = useState(null);
   const [duration, setDuration] = useState(0);
-  const [exam_code, setExamCode] = useState("");
   const [student_email, setStudentEmail] = useState("");
   const [errorText, setErrorText] = useState("");
   const [loading, setLoading] = useState(false);
@@ -297,7 +296,6 @@ const HrDashboard = () => {
     setExamLink("");
     setDateTimeStart(null);
     setDuration(0);
-    setExamCode("");
     setStudentEmail("");
     setErrorText("");
     setExamDialogOpen(false);
@@ -390,7 +388,6 @@ const HrDashboard = () => {
     for (let i = 0; i < length; i++) {
       result += characters.charAt(Math.floor(Math.random() * characters.length));
     }
-    setExamCode(result);
     navigator.clipboard.writeText(result);
     return result;
   };
