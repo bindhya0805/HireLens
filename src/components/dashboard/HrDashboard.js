@@ -432,7 +432,10 @@ const HrDashboard = () => {
 
       <Dialog
         open={examDialogOpen}
-        onClose={closeExamDialog}
+        onClose={(_event, reason) => {
+          if (reason === 'backdropClick') return;
+          closeExamDialog();
+        }}
         aria-labelledby="form-dialog-title"
         repositionOnUpdate={false}
         maxWidth="sm"
