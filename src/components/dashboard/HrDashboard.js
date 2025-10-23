@@ -326,8 +326,6 @@ const HrDashboard = () => {
   }, []);
 
   const createExam = async () => {
-    setLoading(true);
-    setErrorText("");
     if (name === "") {
       setErrorText("Name of Exam cannot be empty");
       return;
@@ -344,10 +342,6 @@ const HrDashboard = () => {
       setErrorText("Duration cannot be 0");
       return;
     }
-    if (exam_code === "") {
-      setErrorText("Click Generate exam code to get an exam code first");
-      return;
-    }
     if (student_email === "") {
       setErrorText("Student email cannot be empty");
       return;
@@ -362,14 +356,17 @@ const HrDashboard = () => {
       setErrorText("Please select a date and time of the future");
       return;
     }
+    setLoading(true);
+    setErrorText("");
 
     try {
+      const generatedCode = generateCode();
       const response = await API.post(`/api/exams/createExam`, {
         name,
         exam_link,
         date_time_start,
         duration,
-        exam_code,
+        exam_code: generatedCode,
         prof_email,
         student_email,
       });
@@ -395,6 +392,7 @@ const HrDashboard = () => {
     }
     setExamCode(result);
     navigator.clipboard.writeText(result);
+    return result;
   };
 
   return (
@@ -444,10 +442,10 @@ const HrDashboard = () => {
         maxWidth="sm"
         fullWidth
       >
-        <DialogTitle id="form-dialog-title">Create New Exam</DialogTitle>
+        <DialogTitle id="form-dialog-title">Create New Interview</DialogTitle>
         <DialogContent>
           <DialogContentText>
-            Enter details for the interview. Press Generate to create an exam code and share it with candidates.
+            Enter details for the interview. Press Generate to create an interview code and share it with candidates.
           </DialogContentText>
 
           <TextField
@@ -529,18 +527,6 @@ const HrDashboard = () => {
             placeholder="60"
           />
 
-          <TextField
-            id="exam_code"
-            name="exam_code"
-            label="Generated Interview Code"
-            margin="dense"
-            variant="standard"
-            value={exam_code}
-            disabled
-            fullWidth
-            placeholder="Click Generate to create code"
-          />
-
           {errorText && (
             <div style={{
               color: "#ff4757",
@@ -555,15 +541,6 @@ const HrDashboard = () => {
               {errorText}
             </div>
           )}
-
-          <div style={{ textAlign: 'center' }}>
-            <Button
-              onClick={generateCode}
-              className="generate-button-pseudo"
-            >
-              Generate Exam Code
-            </Button>
-          </div>
         </DialogContent>
 
         <DialogActions>
@@ -584,10 +561,10 @@ const HrDashboard = () => {
                   alt="Loading"
                   style={{ width: 20, height: 20, marginRight: 8 }}
                 />
-                Creating Exam...
+                Creating Interview...
               </span>
             ) : (
-              'Create Exam'
+              'Create Interview'
             )}
           </Button>
         </DialogActions>
