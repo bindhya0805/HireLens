@@ -4,7 +4,6 @@ import Button from '@mui/material/Button';
 import Dialog from '@mui/material/Dialog';
 import DialogActions from '@mui/material/DialogActions';
 import DialogContent from '@mui/material/DialogContent';
-import DialogContentText from '@mui/material/DialogContentText';
 import DialogTitle from '@mui/material/DialogTitle';
 import { AdapterDateFns } from '@mui/x-date-pickers/AdapterDateFns';
 import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider';
@@ -441,10 +440,6 @@ const HrDashboard = () => {
       >
         <DialogTitle id="form-dialog-title">Create New Interview</DialogTitle>
         <DialogContent>
-          <DialogContentText>
-            Enter details for the interview. Press Generate to create an interview code and share it with candidates.
-          </DialogContentText>
-
           <TextField
             autoFocus
             margin="dense"
@@ -516,12 +511,16 @@ const HrDashboard = () => {
             label="Duration (minutes)"
             margin="dense"
             variant="standard"
-            type="number"
+            type="text"
             value={duration}
-            onChange={(e) => setDuration(Number(e.target.value))}
+            onChange={(e) => {
+              const value = e.target.value.replace(/\D/g, '').slice(0, 2);
+              setDuration(value ? Number(value) : '');
+            }}
             required
             fullWidth
             placeholder="60"
+            inputProps={{ maxLength: 2 }}
           />
 
           {errorText && (
