@@ -186,9 +186,10 @@ export const LogsTable = ({codes, codesLoading, codesError}) => {
       const emailMatch = emailFilter === '' || 
         code.candidate_mail.toLowerCase().includes(emailFilter.toLowerCase());
       
-      const rowDate = new Date(code.date_time_start.endsWith('Z') ? code.date_time_start : code.date_time_start + 'Z');
-      const rowDateStr = dayjs(rowDate).format('DD-MM-YYYY');
-      const dateMatch = dateFilter === '' || rowDateStr.includes(dateFilter);
+      const rowDate = dayjs(code.date_time_start);
+      const rowDateStr = rowDate.format('DD-MM-YYYY');
+      
+      const dateMatch = dateFilter === '' || rowDateStr === dateFilter;
       
       return emailMatch && dateMatch;
     });
