@@ -166,7 +166,7 @@ export const LogsTable = ({codes, codesLoading, codesError}) => {
   };
 
   const formatDateTime = (dateTimeString) => {
-    const date = new Date(dateTimeString.endsWith('Z') ? dateTimeString : dateTimeString + 'Z');
+    const date = new Date(dateTimeString);
     
     return date.toLocaleString('en-IN', {
       timeZone: 'Asia/Kolkata',
