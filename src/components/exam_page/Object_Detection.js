@@ -106,76 +106,60 @@ export default class Detection extends React.Component {
     ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
     ctx.font = "16px sans-serif";
     ctx.textBaseline = "top";
+    const canvasWidth = ctx.canvas.width;
     predictions.forEach(prediction => {
-
       const x = prediction.bbox[0];
       const y = prediction.bbox[1];
       const width = prediction.bbox[2];
       const height = prediction.bbox[3];
-      // Draw the bounding box.
+      const drawX = canvasWidth - x - width;
       ctx.strokeStyle = "#00FFFF";
       ctx.lineWidth = 2;
-      ctx.strokeRect(x, y, width, height);
-      // Draw the label background.
+      ctx.strokeRect(drawX, y, width, height);
       ctx.fillStyle = "#00FFFF";
       const textWidth = ctx.measureText(prediction.class).width;
-      const textHeight = parseInt("16px sans-serif", 10); // base 10
-      ctx.fillRect(x, y, textWidth + 8, textHeight + 8);
-      
+      const textHeight = parseInt("16px sans-serif", 10);
+      const labelX = canvasWidth - x - (textWidth + 8);
+      ctx.fillRect(labelX, y, textWidth + 8, textHeight + 8);
     });
 
-    // Looping over all predictions and drawing text (prediction class)
     predictions.forEach(prediction => {
       const x = prediction.bbox[0];
       const y = prediction.bbox[1];
-      
+      const textWidth = ctx.measureText(prediction.class).width;
+      const labelX = canvasWidth - x - (textWidth + 8);
       ctx.fillStyle = "#000000";
-
-      // Draw the text last to ensure it's on top.
       if (prediction.class === "person" || prediction.class === "cell phone" || prediction.class === "book" || prediction.class === "laptop") {
-        ctx.fillText(prediction.class, x, y);
+        ctx.fillText(prediction.class, labelX + 4, y + 4);
       }
     });
-    
+
     var faces = 0;
-      // if face is not visible till 50 consecutive frames, student is
-      // not in front of the computer, throw an error
-      if (predictions.length === 0 && this.state.count < 50) {
-        this.setState(prevState => ({ count: prevState.count + 1 }));
-      }
-      else if (predictions.length === 0) {
+    if (predictions.length === 0 && this.state.count < 50) {
+      this.setState(prevState => ({ count: prevState.count + 1 }));
+    }
+    else if (predictions.length === 0) {
+      this.setState({ count: 0 });
+      swal("Face Not Visible", "Action has been Recorded", "error");
+      this.props.FaceNotVisible();
+    }
+
+    for (let i = 0; i < predictions.length; i++) {
+      if (predictions[i].class === "cell phone") {
+        this.props.MobilePhone();
+        swal("Cell Phone Detected", "Action has been Recorded", "error");
+      } else if (predictions[i].class === "book" || predictions[i].class === "laptop") {
+        this.props.ProhibitedObject();
+        swal("Prohibited Object Detected", "Action has been Recorded", "error");
+      } else if (predictions[i].class === "person") {
+        faces += 1;
         this.setState({ count: 0 });
-        swal("Face Not Visible", "Action has been Recorded", "error");
-        this.props.FaceNotVisible();
       }
-
-      // loop over all predictions and check if mobile phone, book, laptop or multiple
-      // people are there in the frame 
-      for (let i = 0; i < predictions.length; i++) {
-
-        if (predictions[i].class === "cell phone") {
-          this.props.MobilePhone();
-          swal("Cell Phone Detected", "Action has been Recorded", "error");
-          
-        }
-
-        else if (predictions[i].class === "book" || predictions[i].class === "laptop") {
-          this.props.ProhibitedObject();
-          swal("Prohibited Object Detected", "Action has been Recorded", "error");
-          
-        }
-        
-        else if (predictions[i].class === "person") {
-          faces += 1;
-          this.setState({ count: 0 });
-        }
-
-      }
-      if(faces > 1){
-        this.props.MultipleFacesVisible();
-        swal(faces.toString()+" people detected", "Action has been recorded", "error");
-      }
-
+    }
+    if (faces > 1) {
+      this.props.MultipleFacesVisible();
+      swal(faces.toString()+" people detected", "Action has been recorded", "error");
+    }
   };
 
   render() {
@@ -189,6 +173,7 @@ export default class Detection extends React.Component {
           ref={this.videoRef}
           width= "100%"
           height= "100%"
+          style={{ transform: 'scaleX(-1)', transformOrigin: 'center' }}
         />
         <canvas
           className="size"

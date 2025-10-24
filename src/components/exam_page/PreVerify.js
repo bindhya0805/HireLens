@@ -361,7 +361,11 @@ const computeFaceDescriptorFromVideo = async () => {
         <h4 style={{ margin: 0, fontSize: '1.1rem', fontWeight: 700 }}>Snapshot</h4>
         <p style={{ marginTop: '8px', color: '#666666' }}>We capture a snapshot once verification passes.</p>
         {snapshot ? (
-          <img src={snapshot} alt="snapshot" style={{ maxWidth: '100%', borderRadius: '8px', border: '1px solid #eee' }} />
+          <div style={{ display: 'flex', gap: '16px', alignItems: 'flex-start', flexWrap: 'wrap' }}>
+            <div style={{ flex: '1 1 300px' }}>
+              <img src={snapshot} alt="snapshot-mirrored" style={{ maxWidth: '100%', borderRadius: '8px', border: '1px solid #eee', transform: 'scaleX(-1)', transformOrigin: 'center' }} />
+            </div>
+          </div>
         ) : (
           <div style={{ color: '#9ca3af' }}>No snapshot yet.</div>
         )}
