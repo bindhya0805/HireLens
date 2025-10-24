@@ -15,7 +15,8 @@ function PreVerify() {
   const modelRef = useRef(null);
   const rafIdRef = useRef(null);
   const streamRef = useRef(null);
-const faceApiReadyRef = useRef(false);
+  const faceApiReadyRef = useRef(false);
+  const detectionActiveRef = useRef(true);
 
   const [personsCount, setPersonsCount] = useState(0);
   const [hasProhibited, setHasProhibited] = useState(false);
@@ -23,12 +24,11 @@ const faceApiReadyRef = useRef(false);
   const [stableGoodFrames, setStableGoodFrames] = useState(0);
   const [verificationPassed, setVerificationPassed] = useState(false);
   const [snapshot, setSnapshot] = useState(null);
-const [faceDescriptor, setFaceDescriptor] = useState(null);
+  const [faceDescriptor, setFaceDescriptor] = useState(null);
 
-  const GOOD_FRAMES_REQUIRED = 20; // ~20 frames of clean view
+  const GOOD_FRAMES_REQUIRED = 20;
 
   useEffect(() => {
-    // Require state from previous step
     if (!location.state?.exam_code || !location.state?.student_name) return;
 
     const start = async () => {
@@ -42,8 +42,12 @@ const [faceDescriptor, setFaceDescriptor] = useState(null);
           videoRef.current.srcObject = stream;
           await new Promise((resolve) => {
             if (!videoRef.current) return resolve();
-            videoRef.current.onloadedmetadata = () => resolve();
+            const v = videoRef.current;
+            const done = () => resolve();
+            v.addEventListener('loadedmetadata', done, { once: true });
+            v.addEventListener('loadeddata', done, { once: true });
           });
+          try { await videoRef.current.play(); } catch (_) {}
         }
 
         modelRef.current = await cocoSsd.load();
@@ -69,7 +73,31 @@ const [faceDescriptor, setFaceDescriptor] = useState(null);
 
   const detectLoop = async () => {
     if (!videoRef.current || !modelRef.current) return;
-    const preds = await modelRef.current.detect(videoRef.current);
+    if (!detectionActiveRef.current) return;
+    if (snapshot || verificationPassed) {
+      detectionActiveRef.current = false;
+      const ctx = canvasRef.current?.getContext('2d');
+      if (ctx) ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
+      return;
+    }
+
+    const video = videoRef.current;
+    const vw = video.videoWidth;
+    const vh = video.videoHeight;
+    if (!vw || !vh) {
+      rafIdRef.current = requestAnimationFrame(detectLoop);
+      return;
+    }
+
+    let preds = [];
+    try {
+      preds = await modelRef.current.detect(video);
+    } catch (err) {
+      console.warn('coco-ssd detect failed, retrying next frame', err);
+      rafIdRef.current = requestAnimationFrame(detectLoop);
+      return;
+    }
+
     renderPredictions(preds);
 
     // Evaluate conditions
@@ -85,10 +113,15 @@ const [faceDescriptor, setFaceDescriptor] = useState(null);
     setHasProhibited(prohibited);
 
     const goodFrame = persons === 1 && !prohibited;
-    setStableGoodFrames(prev => (goodFrame ? prev + 1 : 0));
+    setStableGoodFrames(prev => {
+      if (!goodFrame) return 0;
+      if (verificationPassed) return GOOD_FRAMES_REQUIRED;
+      const next = prev + 1;
+      return next > GOOD_FRAMES_REQUIRED ? GOOD_FRAMES_REQUIRED : next;
+    });
 
     // Trigger alerting similar to exam page when bad conditions appear
-    if (!goodFrame) {
+    if (!goodFrame && detectionActiveRef.current) {
       if (persons > 1) {
         swal(`${persons} people detected`, 'Please ensure only you are in frame.', 'error');
       } else if (persons === 0) {
@@ -113,17 +146,18 @@ const [faceDescriptor, setFaceDescriptor] = useState(null);
 
     predictions.forEach(prediction => {
       const [x, y, w, h] = prediction.bbox;
+      const mx = ctx.canvas.width - x - w;
       ctx.strokeStyle = '#00FFFF';
       ctx.lineWidth = 2;
-      ctx.strokeRect(x, y, w, h);
+      ctx.strokeRect(mx, y, w, h);
       const label = prediction.class;
       ctx.fillStyle = '#00FFFF';
       const tw = ctx.measureText(label).width;
       const th = parseInt('16px sans-serif', 10);
-      ctx.fillRect(x, y, tw + 8, th + 8);
+      ctx.fillRect(mx, y, tw + 8, th + 8);
       ctx.fillStyle = '#000000';
       if (label === 'person' || label === 'cell phone' || label === 'book' || label === 'laptop') {
-        ctx.fillText(label, x, y);
+        ctx.fillText(label, mx, y);
       }
     });
   };
@@ -178,12 +212,11 @@ const computeFaceDescriptorFromVideo = async () => {
   useEffect(() => {
     if (!verificationPassed && stableGoodFrames >= GOOD_FRAMES_REQUIRED) {
       captureSnapshot();
-    // Load face models and compute baseline descriptor
-    (async () => {
-      await ensureFaceApiModels();
-      await computeFaceDescriptorFromVideo();
-      setVerificationPassed(true);
-    })();
+      (async () => {
+        await ensureFaceApiModels();
+        await computeFaceDescriptorFromVideo();
+        setVerificationPassed(true);
+      })();
       swal({
         title: 'Verification Complete',
         text: 'Face present, single person, no prohibited objects detected.',
@@ -193,6 +226,18 @@ const computeFaceDescriptorFromVideo = async () => {
       });
     }
   }, [stableGoodFrames, verificationPassed]);
+
+  useEffect(() => {
+    if (snapshot || verificationPassed) {
+      detectionActiveRef.current = false;
+      if (rafIdRef.current) {
+        cancelAnimationFrame(rafIdRef.current);
+        rafIdRef.current = null;
+      }
+      const ctx = canvasRef.current?.getContext('2d');
+      if (ctx) ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
+    }
+  }, [snapshot, verificationPassed]);
 
   const handleProceed = async () => {
     if (!verificationPassed || !snapshot) {
@@ -267,9 +312,14 @@ const computeFaceDescriptorFromVideo = async () => {
             ref={videoRef}
             width={800}
             height={400}
-            style={{ position: 'absolute', top: 0, left: 0 }}
+            style={{ position: 'absolute', top: 0, left: 0, transform: 'scaleX(-1)', transformOrigin: 'center' }}
           />
-          <canvas ref={canvasRef} width={800} height={400} style={{ position: 'absolute', top: 0, left: 0 }} />
+          <canvas
+             ref={canvasRef}
+             width={800}
+             height={400}
+             style={{ position: 'absolute', top: 0, left: 0 }}
+           />
         </div>
 
         <div style={{ display: 'flex', justifyContent: 'center', gap: '20px', marginTop: '16px' }}>

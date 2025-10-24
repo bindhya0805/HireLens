@@ -187,8 +187,8 @@ export default class Detection extends React.Component {
           playsInline
           muted
           ref={this.videoRef}
-          width= "800"
-          height= "400"
+          width= "100%"
+          height= "100%"
         />
         <canvas
           className="size"

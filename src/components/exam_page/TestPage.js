@@ -17,7 +17,6 @@ function TestPage() {
   const [tab_change_count, setTabChangeCount] = useState(0);
   const [key_press_count, setKeyPressCount] = useState(0);
   const [identity_mismatch, setIdentityMismatch] = useState(false);
-  const baselineReady = Array.isArray(location.state?.preverify_face_descriptor) && (location.state?.preverify_face_descriptor?.length >= 64);
 
   function update_mobile_phone_found(){
     setMobilePhoneFound(true);
@@ -458,29 +457,6 @@ function TestPage() {
               BaselineDescriptor={location.state?.preverify_face_descriptor}
               IdentityMismatch={update_identity_mismatch}
             />
-            {/* Identity Status Badges */}
-            <div style={{ display: 'flex', justifyContent: 'center', gap: '12px', marginTop: '12px' }}>
-              <span style={{
-                padding: '6px 12px', borderRadius: '9999px', fontSize: '12px', fontWeight: 700,
-                background: baselineReady ? '#00d4aa' : '#ffa726', color: 'white'
-              }}>
-                Identity baseline: {baselineReady ? 'Ready' : 'Not set'}
-              </span>
-              <span style={{
-                padding: '6px 12px', borderRadius: '9999px', fontSize: '12px', fontWeight: 700,
-                background: identity_mismatch ? '#ff6b6b' : '#00d4aa', color: 'white'
-              }}>
-                Identity mismatch: {identity_mismatch ? 'Yes' : 'No'}
-              </span>
-            </div>
-
-            {/* Pre-Verify Snapshot Preview */}
-            {location.state?.preverify_snapshot && (
-              <div style={{ marginTop: '12px' }}>
-                <h5 style={{ margin: 0, fontSize: '0.95rem', fontWeight: 700, color: '#1a1a1a', textAlign: 'center' }}>Pre-Verify Snapshot</h5>
-                <img src={location.state?.preverify_snapshot} alt="preverify" style={{ maxWidth: '100%', borderRadius: '8px', border: '1px solid #eee' }} />
-              </div>
-            )}
           </div>
         </div>
       </div>

@@ -13,9 +13,9 @@ import Tabs from '@mui/material/Tabs';
 import Tab from '@mui/material/Tab';
 import InputAdornment from '@mui/material/InputAdornment';
 import SearchIcon from '@mui/icons-material/Search';
-import CalendarTodayIcon from '@mui/icons-material/CalendarToday';
 import LogDetails from './logDetails';
-import { format } from 'date-fns';
+import { DatePicker } from 'antd';
+import dayjs from 'dayjs';
 
 export const LogsTable = ({codes, codesLoading, codesError}) => {
   const [selectedExamCode, setSelectedExamCode] = useState(null);
@@ -58,7 +58,6 @@ export const LogsTable = ({codes, codesLoading, codesError}) => {
 
   // Consistent TextField styling (same as your dialog)
   const textFieldStyles = {
-    marginBottom: '20px',
     '& .MuiInputLabel-root': {
       color: '#64748b',
       fontWeight: 500,
@@ -146,8 +145,17 @@ export const LogsTable = ({codes, codesLoading, codesError}) => {
   };
 
   const formatDateTime = (dateTimeString) => {
-    const date = new Date(dateTimeString);
-    return format(date, 'dd-MM-yyyy HH:mm');
+    const date = new Date(dateTimeString.endsWith('Z') ? dateTimeString : dateTimeString + 'Z');
+    
+    return date.toLocaleString('en-IN', {
+      timeZone: 'Asia/Kolkata',
+      year: 'numeric',
+      month: '2-digit', 
+      day: '2-digit',
+      hour: 'numeric',
+      minute: '2-digit',
+      hour12: true
+    });
   };
 
   const filteredAndCategorizedCodes = useMemo(() => {
@@ -157,8 +165,9 @@ export const LogsTable = ({codes, codesLoading, codesError}) => {
       const emailMatch = emailFilter === '' || 
         code.candidate_mail.toLowerCase().includes(emailFilter.toLowerCase());
       
-      const dateMatch = dateFilter === '' || 
-        formatDateTime(code.date_time_start).includes(dateFilter);
+      const rowDate = new Date(code.date_time_start.endsWith('Z') ? code.date_time_start : code.date_time_start + 'Z');
+      const rowDateStr = dayjs(rowDate).format('DD-MM-YYYY');
+      const dateMatch = dateFilter === '' || rowDateStr.includes(dateFilter);
       
       return emailMatch && dateMatch;
     });
@@ -384,7 +393,7 @@ export const LogsTable = ({codes, codesLoading, codesError}) => {
           alignItems: 'center'
         }}>
           <TextField
-            placeholder="Search by email..."
+            placeholder="Search by email"
             variant="outlined"
             size="small"
             value={emailFilter}
@@ -404,25 +413,18 @@ export const LogsTable = ({codes, codesLoading, codesError}) => {
             }}
           />
           
-          <TextField
-            placeholder="Search by date (dd-mm-yyyy)..."
-            variant="outlined"
-            size="small"
-            value={dateFilter}
-            onChange={(e) => setDateFilter(e.target.value)}
-            sx={{
-              minWidth: '250px',
-              ...textFieldStyles
+          <DatePicker
+            placeholder="Select date"
+            format="DD-MM-YYYY"
+            value={dateFilter ? dayjs(dateFilter, 'DD-MM-YYYY') : null}
+            onChange={(date) => setDateFilter(date ? date.format('DD-MM-YYYY') : '')}
+            style={{
+              minWidth: '280px',
+              height: '40px',
+              backgroundColor: '#fafafa',
+              borderRadius: '6px'
             }}
-            InputProps={{
-              startAdornment: (
-                <InputAdornment position="start">
-                  <CalendarTodayIcon sx={{ color: '#64748b' }} />
-                </InputAdornment>
-              ),
-              disableUnderline: true,
-              className: 'browser-default'
-            }}
+            popupStyle={{ zIndex: 99999 }}
           />
         </div>
       </div>
