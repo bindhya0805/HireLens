@@ -17,7 +17,9 @@ function TestPage() {
   const [tab_change_count, setTabChangeCount] = useState(0);
   const [key_press_count, setKeyPressCount] = useState(0);
   const [identity_mismatch, setIdentityMismatch] = useState(false);
-  const baselineReady = Array.isArray(location.state?.preverify_face_descriptor) && (location.state?.preverify_face_descriptor?.length >= 64);
+  const examContainerRef = useRef(null);
+  const examActiveRef = useRef(true);
+  const [fullscreenPrompt, setFullscreenPrompt] = useState(false);
 
   function update_mobile_phone_found(){
     setMobilePhoneFound(true);
@@ -128,10 +130,14 @@ function TestPage() {
   }, []);
 
   const handleKeyPress = useCallback((event) => {
-    if (event.ctrlKey || event.altKey) {
+    if (event.ctrlKey || event.altKey || event.key === 'F11' || event.key === 'Escape') {
       event.preventDefault();
       setKeyPressCount(prev => prev + 1);
-      swal("Prohibited Key Press", "Action has been Recorded", "error");
+      if (event.key === 'F11' || event.key === 'Escape') {
+        swal("Fullscreen Enforced", "Use 'Exit Exam' to leave fullscreen.", "error");
+      } else {
+        swal("Prohibited Key Press", "Action has been Recorded", "error");
+      }
     }
   }, []);
 
@@ -147,8 +153,48 @@ function TestPage() {
     };
   }, [handleVisibilityChange, handleContextMenu, handleKeyPress]);
 
-  const handleSubmit = useCallback(() => {
+  const requestFullscreen = useCallback(async () => {
+    const el = document.documentElement;
+    try {
+      if (el.requestFullscreen) {
+        await el.requestFullscreen({ navigationUI: 'hide' });
+      } else if (el.webkitRequestFullscreen) {
+        el.webkitRequestFullscreen();
+      } else if (el.msRequestFullscreen) {
+        el.msRequestFullscreen();
+      }
+      setFullscreenPrompt(false);
+    } catch (err) {
+      setFullscreenPrompt(true);
+    }
+  }, []);
+
+  useEffect(() => {
+    requestFullscreen();
+    const onFullscreenChange = () => {
+      if (!document.fullscreenElement && examActiveRef.current) {
+        requestFullscreen();
+        swal("Fullscreen Required", "Fullscreen will remain enabled during the exam.", "warning");
+      }
+    };
+    document.addEventListener('fullscreenchange', onFullscreenChange);
+    return () => {
+      document.removeEventListener('fullscreenchange', onFullscreenChange);
+    };
+  }, [requestFullscreen]);
+
+  const handleSubmit = useCallback(async () => {
     sendLogsToServer();
+    examActiveRef.current = false;
+    try {
+      if (document.exitFullscreen) {
+        await document.exitFullscreen();
+      } else if (document.webkitExitFullscreen) {
+        document.webkitExitFullscreen();
+      } else if (document.msExitFullscreen) {
+        document.msExitFullscreen();
+      }
+    } catch (e) {}
     
     document.removeEventListener('visibilitychange', handleVisibilityChange, false);
     document.removeEventListener('contextmenu', handleContextMenu, false);
@@ -248,6 +294,7 @@ function TestPage() {
   return (
     <div 
       className="exam-container-pseudo"
+      ref={examContainerRef}
       style={{
         background: 'linear-gradient(135deg, #1a1a1a 0%, #2d2d2d 50%, #000000 100%)',
         minHeight: '100vh',
@@ -262,6 +309,45 @@ function TestPage() {
         gap: '20px'
       }}
     >
+      {fullscreenPrompt && (
+        <div style={{
+          position: 'fixed',
+          inset: 0,
+          background: 'rgba(0,0,0,0.6)',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          zIndex: 10000
+        }}>
+          <div style={{
+            background: 'white',
+            borderRadius: '12px',
+            padding: '20px',
+            maxWidth: '400px',
+            textAlign: 'center'
+          }}>
+            <h3 style={{ margin: '0 0 10px 0' }}>Enter Full Screen</h3>
+            <p style={{ margin: '0 0 15px 0', color: '#666' }}>
+              Full screen is required during the exam. Click below to continue.
+            </p>
+            <button
+              type="button"
+              onClick={requestFullscreen}
+              style={{
+                background: '#06b6d4',
+                color: 'white',
+                border: 'none',
+                borderRadius: '8px',
+                padding: '10px 16px',
+                fontWeight: 600,
+                cursor: 'pointer'
+              }}
+            >
+              Enter Full Screen
+            </button>
+          </div>
+        </div>
+      )}
       {/* Header Section */}
       <div 
         style={{
@@ -458,29 +544,6 @@ function TestPage() {
               BaselineDescriptor={location.state?.preverify_face_descriptor}
               IdentityMismatch={update_identity_mismatch}
             />
-            {/* Identity Status Badges */}
-            <div style={{ display: 'flex', justifyContent: 'center', gap: '12px', marginTop: '12px' }}>
-              <span style={{
-                padding: '6px 12px', borderRadius: '9999px', fontSize: '12px', fontWeight: 700,
-                background: baselineReady ? '#00d4aa' : '#ffa726', color: 'white'
-              }}>
-                Identity baseline: {baselineReady ? 'Ready' : 'Not set'}
-              </span>
-              <span style={{
-                padding: '6px 12px', borderRadius: '9999px', fontSize: '12px', fontWeight: 700,
-                background: identity_mismatch ? '#ff6b6b' : '#00d4aa', color: 'white'
-              }}>
-                Identity mismatch: {identity_mismatch ? 'Yes' : 'No'}
-              </span>
-            </div>
-
-            {/* Pre-Verify Snapshot Preview */}
-            {location.state?.preverify_snapshot && (
-              <div style={{ marginTop: '12px' }}>
-                <h5 style={{ margin: 0, fontSize: '0.95rem', fontWeight: 700, color: '#1a1a1a', textAlign: 'center' }}>Pre-Verify Snapshot</h5>
-                <img src={location.state?.preverify_snapshot} alt="preverify" style={{ maxWidth: '100%', borderRadius: '8px', border: '1px solid #eee' }} />
-              </div>
-            )}
           </div>
         </div>
       </div>
