@@ -562,11 +562,11 @@ export const LogsTable = ({codes, codesLoading, codesError}) => {
                   sx={{ color: '#2ed573' }}
                 />
                 <Tab 
-                  label={`Ended & Attended (${filteredAndCategorizedCodes.expiredAttended.length})`}
+                  label={`Attended (${filteredAndCategorizedCodes.expiredAttended.length})`}
                   sx={{ color: '#ff6b6b' }}
                 />
                 <Tab 
-                  label={`Expired & Not Attended (${filteredAndCategorizedCodes.expiredNotAttended.length})`}
+                  label={`Not Attended (${filteredAndCategorizedCodes.expiredNotAttended.length})`}
                   sx={{ color: '#ffa502' }}
                 />
               </Tabs>
