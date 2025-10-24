@@ -13,6 +13,7 @@ import Tabs from '@mui/material/Tabs';
 import Tab from '@mui/material/Tab';
 import InputAdornment from '@mui/material/InputAdornment';
 import SearchIcon from '@mui/icons-material/Search';
+import TablePagination from '@mui/material/TablePagination';
 import LogDetails from './logDetails';
 import { DatePicker } from 'antd';
 import dayjs from 'dayjs';
@@ -23,6 +24,9 @@ export const LogsTable = ({codes, codesLoading, codesError}) => {
   const [activeTab, setActiveTab] = useState(0);
   const [emailFilter, setEmailFilter] = useState('');
   const [dateFilter, setDateFilter] = useState('');
+  
+  const [page, setPage] = useState(0);
+  const [rowsPerPage, setRowsPerPage] = useState(10);
 
   // Add CSS injection to handle Materialize conflicts (same as your dialog)
   useEffect(() => {
@@ -55,6 +59,14 @@ export const LogsTable = ({codes, codesLoading, codesError}) => {
       }
     };
   }, []);
+
+  useEffect(() => {
+    setPage(0);
+  }, [activeTab]);
+
+  useEffect(() => {
+    setPage(0);
+  }, [emailFilter, dateFilter]);
 
   // Consistent TextField styling (same as your dialog)
   const textFieldStyles = {
@@ -144,6 +156,15 @@ export const LogsTable = ({codes, codesLoading, codesError}) => {
     setActiveTab(newValue);
   };
 
+  const handlePageChange = (_event, newPage) => {
+    setPage(newPage);
+  };
+
+  const handleRowsPerPageChange = (event) => {
+    setRowsPerPage(parseInt(event.target.value, 10));
+    setPage(0);
+  };
+
   const formatDateTime = (dateTimeString) => {
     const date = new Date(dateTimeString.endsWith('Z') ? dateTimeString : dateTimeString + 'Z');
     
@@ -190,14 +211,19 @@ export const LogsTable = ({codes, codesLoading, codesError}) => {
 
   const currentTabData = getCurrentTabData();
 
+  const paginatedData = useMemo(() => {
+    const startIndex = page * rowsPerPage;
+    return currentTabData.slice(startIndex, startIndex + rowsPerPage);
+  }, [currentTabData, page, rowsPerPage]);
+
   const renderTable = (data) => (
     <Paper sx={{ 
-      width: '100%', 
+      width: '100%',
       borderRadius: '12px',
       overflow: 'hidden',
       boxShadow: '0 4px 12px rgba(0, 0, 0, 0.1)'
     }}>
-      <TableContainer>
+      <TableContainer sx={{ height: '92.5vh' }}>
         <Table sx={{ minWidth: 550 }} aria-label="exam codes table">
           <TableHead>
             <TableRow sx={{ 
@@ -269,7 +295,7 @@ export const LogsTable = ({codes, codesLoading, codesError}) => {
                   fontWeight: '600',
                   color: '#333'
                 }}>
-                  {index + 1}
+                  {page * rowsPerPage + index + 1}
                 </TableCell>
                 <TableCell sx={{ 
                   fontWeight: '700',
@@ -334,6 +360,48 @@ export const LogsTable = ({codes, codesLoading, codesError}) => {
           </TableBody>
         </Table>
       </TableContainer>
+      
+      <TablePagination
+        component="div"
+        count={currentTabData.length}
+        page={page}
+        onPageChange={handlePageChange}
+        rowsPerPage={rowsPerPage}
+        onRowsPerPageChange={handleRowsPerPageChange}
+        rowsPerPageOptions={[5, 10, 25, 50]}
+        labelRowsPerPage="Rows per page:"
+        labelDisplayedRows={({ from, to, count }) => 
+          `${from}–${to} of ${count !== -1 ? count : `more than ${to}`}`
+        }
+        sx={{
+          borderTop: '1px solid #e0e0e0',
+          '& .MuiTablePagination-toolbar': {
+            paddingLeft: '16px',
+            paddingRight: '16px',
+          },
+          '& .MuiTablePagination-selectLabel': {
+            fontSize: '14px',
+            color: '#666',
+          },
+          '& .MuiTablePagination-displayedRows': {
+            fontSize: '14px',
+            color: '#666',
+          },
+          '& .MuiTablePagination-select': {
+            fontSize: '14px',
+          },
+          '& .MuiIconButton-root': {
+            color: '#667eea',
+            backgroundColor: 'transparent',
+            '&:hover': {
+              backgroundColor: 'rgba(102, 126, 234, 0.08)',
+            },
+            '&.Mui-disabled': {
+              color: '#ccc',
+            },
+          },
+        }}
+      />
     </Paper>
   );
 
@@ -512,7 +580,7 @@ export const LogsTable = ({codes, codesLoading, codesError}) => {
                 </Typography>
               </div>
             ) : (
-              renderTable(currentTabData)
+              renderTable(paginatedData)
             )}
           </>
         )}
