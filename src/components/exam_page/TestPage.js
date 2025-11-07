@@ -1,15 +1,16 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import Detection from './Object_Detection';
+import VoiceDetection from './VoiceDetection';
 import swal from 'sweetalert';
 import { Navigate, useNavigate, useLocation } from "react-router-dom";
 import API from '../../actions/axios';
-
-function TestPage() {
+ 
+const TestPage = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const [mins_left, setMinsLeft] = useState(location.state?.mins_left || 0);
   const [secs_left, setSecsLeft] = useState(location.state?.secs_left || 0);
-
+ 
   const [face_not_visible, setFaceNotVisible] = useState(false);
   const [multiple_faces_visible, setMultipleFacesVisible] = useState(false);
   const [mobile_phone_found, setMobilePhoneFound] = useState(false);
@@ -17,27 +18,44 @@ function TestPage() {
   const [tab_change_count, setTabChangeCount] = useState(0);
   const [key_press_count, setKeyPressCount] = useState(0);
   const [identity_mismatch, setIdentityMismatch] = useState(false);
+  const [backgroundSpeech, setBackgroundSpeech] = useState(false);
   const examContainerRef = useRef(null);
   const examActiveRef = useRef(true);
-  const [fullscreenPrompt, setFullscreenPrompt] = useState(false);
-
-  function update_mobile_phone_found(){
+ 
+  const [fullscreenPrompt, setFullscreenPrompt] = useState(true);
+  const [userInteracted, setUserInteracted] = useState(false);
+  const [isInFullscreen, setIsInFullscreen] = useState(false);
+  const [examStarted, setExamStarted] = useState(false);
+  const fullscreenRetryCount = useRef(0);
+  const autoFullscreenAttempted = useRef(false);
+ 
+  const update_mobile_phone_found = () => {
     setMobilePhoneFound(true);
   }
-  function update_prohibited_object_found(){
+  const update_prohibited_object_found = () => {
     setProhibitedObjectFound(true);
   }
-  function update_face_not_visible(){
+  const update_face_not_visible = () => {
     setFaceNotVisible(true);
   }
-  function update_multiple_faces_visible(){
+  const update_multiple_faces_visible = () => {
     setMultipleFacesVisible(true);
   }
-  function update_identity_mismatch(){
+  const update_identity_mismatch = () => {
     setIdentityMismatch(true);
   }
-
+ 
+  const backgroundSpeechCountRef = useRef(0);
+  useEffect(() => {
+    if (backgroundSpeech) {
+      backgroundSpeechCountRef.current += 1;
+      console.log('[VoiceDetection] Background speech detected x', backgroundSpeechCountRef.current);
+    }
+  }, [backgroundSpeech]);
+ 
   const sendLogsToServer = useCallback(() => {
+    if (!examStarted) return;
+   
     API.post(`/api/logs/update`, {
       exam_code: location.state?.exam_code,
       student_name: location.state?.student_name,
@@ -49,6 +67,7 @@ function TestPage() {
       prohibited_object_found: prohibited_object_found,
       multiple_faces_found: multiple_faces_visible,
       identity_mismatch: identity_mismatch,
+      background_speech_detected: backgroundSpeech,
     })
       .then(function (response) {
         console.log(response);
@@ -56,53 +75,52 @@ function TestPage() {
       .catch(function (error) {
         console.log(error);
       });
-  }, [location.state?.exam_code, location.state?.student_name, location.state?.student_email, key_press_count, tab_change_count, mobile_phone_found, face_not_visible, prohibited_object_found, multiple_faces_visible, identity_mismatch]);
-
-    const getPreviousLogs = useCallback(() => {
-      API.get(`/api/logs/logByEmail?exam_code=${location.state?.exam_code}&student_email=${location.state?.student_email}`) // Updated
-        .then(function (response) {
-          console.log(response);
-          setKeyPressCount(parseInt(response.data.key_press_count));
-          setTabChangeCount(parseInt(response.data.tab_change_count));
-          setMobilePhoneFound(response.data.mobile_found);
-          setMultipleFacesVisible(response.data.multiple_faces_found);
-          setProhibitedObjectFound(response.data.prohibited_object_found);
-          setFaceNotVisible(response.data.face_not_visible);
-        })
-        .catch(function (err) {
-          console.log(err);
-        });
-    }, [location.state?.exam_code, location.state?.student_email]);
-
-  // Kick off an initial log create/update so subsequent updates succeed
+  }, [location.state?.exam_code, location.state?.student_name, location.state?.student_email, key_press_count, tab_change_count, mobile_phone_found, face_not_visible, prohibited_object_found, multiple_faces_visible, identity_mismatch, backgroundSpeech, examStarted]);
+ 
+  const getPreviousLogs = useCallback(() => {
+    API.get(`/api/logs/logByEmail?exam_code=${location.state?.exam_code}&student_email=${location.state?.student_email}`)
+      .then(function (response) {
+        console.log(response);
+        setKeyPressCount(parseInt(response.data.key_press_count));
+        setTabChangeCount(parseInt(response.data.tab_change_count));
+        setMobilePhoneFound(response.data.mobile_found);
+        setMultipleFacesVisible(response.data.multiple_faces_found);
+        setProhibitedObjectFound(response.data.prohibited_object_found);
+        setFaceNotVisible(response.data.face_not_visible);
+      })
+      .catch(function (err) {
+        console.log(err);
+      });
+  }, [location.state?.exam_code, location.state?.student_email]);
+ 
   const initialLogPostRef = useRef(false);
   useEffect(() => {
-    if (initialLogPostRef.current) return;
+    if (initialLogPostRef.current || !examStarted) return;
     if (!location.state?.exam_code || !location.state?.student_email) return;
     sendLogsToServer();
     initialLogPostRef.current = true;
-  }, [sendLogsToServer, location.state?.exam_code, location.state?.student_email]);
-
-  // Push updates whenever flags or counters change
+  }, [sendLogsToServer, location.state?.exam_code, location.state?.student_email, examStarted]);
+ 
   useEffect(() => {
-    if (!location.state?.exam_code || !location.state?.student_email) return;
+    if (!examStarted || !location.state?.exam_code || !location.state?.student_email) return;
     sendLogsToServer();
-  }, [mobile_phone_found, prohibited_object_found, face_not_visible, multiple_faces_visible, identity_mismatch, tab_change_count, key_press_count, sendLogsToServer, location.state?.exam_code, location.state?.student_email]);
-
-  // Periodic autosave of logs during the exam
+  }, [mobile_phone_found, prohibited_object_found, face_not_visible, multiple_faces_visible, identity_mismatch, backgroundSpeech, tab_change_count, key_press_count, sendLogsToServer, location.state?.exam_code, location.state?.student_email, examStarted]);
+ 
   useEffect(() => {
+    if (!examStarted) return;
     const id = setInterval(() => {
       if (!location.state?.exam_code || !location.state?.student_email) return;
       sendLogsToServer();
-    }, 30000); // every 30s
+    }, 30000);
     return () => clearInterval(id);
-  }, [sendLogsToServer, location.state?.exam_code, location.state?.student_email]);
-
-  // Dedup tab switch increments across multiple events
+  }, [sendLogsToServer, location.state?.exam_code, location.state?.student_email, examStarted]);
+ 
   const lastTabSwitchRef = useRef(0);
   const visibilityTimeoutRef = useRef(null);
-
+ 
   const handleVisibilityChange = useCallback(() => {
+    if (!examStarted) return;
+   
     if (document.visibilityState === 'hidden') {
       if (visibilityTimeoutRef.current) clearTimeout(visibilityTimeoutRef.current);
       visibilityTimeoutRef.current = setTimeout(() => {
@@ -121,15 +139,18 @@ function TestPage() {
         visibilityTimeoutRef.current = null;
       }
     }
-  }, []);
-
-
+  }, [examStarted]);
+ 
   const handleContextMenu = useCallback((event) => {
+    if (!examStarted) return;
+   
     event.preventDefault();
     swal("Right Click Disabled", "Action has been Recorded", "error");
-  }, []);
-
+  }, [examStarted]);
+ 
   const handleKeyPress = useCallback((event) => {
+    if (!examStarted) return;
+   
     if (event.ctrlKey || event.altKey || event.key === 'F11' || event.key === 'Escape') {
       event.preventDefault();
       setKeyPressCount(prev => prev + 1);
@@ -139,9 +160,8 @@ function TestPage() {
         swal("Prohibited Key Press", "Action has been Recorded", "error");
       }
     }
-  }, []);
-
-  // Attach listeners once on mount with stable callbacks
+  }, [examStarted]);
+ 
   useEffect(() => {
     document.addEventListener('visibilitychange', handleVisibilityChange, false);
     document.addEventListener('contextmenu', handleContextMenu, false);
@@ -152,7 +172,7 @@ function TestPage() {
       document.removeEventListener('keydown', handleKeyPress, false);
     };
   }, [handleVisibilityChange, handleContextMenu, handleKeyPress]);
-
+ 
   const requestFullscreen = useCallback(async () => {
     const el = document.documentElement;
     try {
@@ -162,30 +182,127 @@ function TestPage() {
         el.webkitRequestFullscreen();
       } else if (el.msRequestFullscreen) {
         el.msRequestFullscreen();
+      } else if (el.mozRequestFullScreen) {
+        el.mozRequestFullScreen();
       }
       setFullscreenPrompt(false);
+      fullscreenRetryCount.current = 0;
+      console.log('Fullscreen activated successfully');
     } catch (err) {
-      setFullscreenPrompt(true);
+      console.error('Fullscreen request failed:', err);
+      fullscreenRetryCount.current += 1;
+     
+      const isEdge = navigator.userAgent.includes('Edg');
+      const message = isEdge
+        ? 'Edge browser detected. Please click "Enter Fullscreen" to continue. You may need to allow fullscreen permissions.'
+        : 'Fullscreen is required for the exam. Please click the button to enable fullscreen mode.';
+     
+      if (fullscreenRetryCount.current <= 3) {
+        setTimeout(() => {
+          swal({
+            title: 'Fullscreen Required',
+            text: message,
+            icon: 'warning',
+            button: {
+              text: "Try Again",
+              value: true,
+            },
+            closeOnClickOutside: false,
+            closeOnEsc: false,
+          }).then((willTry) => {
+            if (willTry) {
+              setTimeout(() => requestFullscreen(), 500);
+            }
+          });
+        }, 1000);
+      } else {
+        setFullscreenPrompt(true);
+      }
     }
   }, []);
-
-  useEffect(() => {
+ 
+  const handleUserInteraction = useCallback(() => {
+    setUserInteracted(true);
     requestFullscreen();
+  }, [requestFullscreen]);
+ 
+  useEffect(() => {
+    if (!autoFullscreenAttempted.current) {
+      autoFullscreenAttempted.current = true;
+     
+      setTimeout(() => {
+        const isEdge = navigator.userAgent.includes('Edg');
+       
+        if (!isEdge) {
+          requestFullscreen().then(() => {
+            setUserInteracted(true);
+          }).catch(() => {
+            setFullscreenPrompt(true);
+          });
+        }
+      }, 1000);
+    }
+  }, [requestFullscreen]);
+ 
+  useEffect(() => {
     const onFullscreenChange = () => {
-      if (!document.fullscreenElement && examActiveRef.current) {
-        requestFullscreen();
-        swal("Fullscreen Required", "Fullscreen will remain enabled during the exam.", "warning");
+      const isFullscreen = !!(
+        document.fullscreenElement ||
+        document.webkitFullscreenElement ||
+        document.mozFullScreenElement ||
+        document.msFullscreenElement
+      );
+ 
+      setIsInFullscreen(isFullscreen);
+ 
+      if (isFullscreen && !examStarted) {
+        setTimeout(() => {
+          setExamStarted(true);
+          swal({
+            title: 'Exam Started!',
+            text: 'Monitoring is now active. Keep your environment secure and avoid prohibited actions.',
+            icon: 'success',
+            timer: 3000,
+            button: false
+          });
+        }, 1000);
+      } else if (!isFullscreen && examActiveRef.current && userInteracted && examStarted) {
+        setTimeout(() => {
+          if (!document.fullscreenElement && examActiveRef.current) {
+            swal({
+              title: 'Fullscreen Required',
+              text: 'Fullscreen mode is required during the exam. Click OK to re-enable fullscreen.',
+              icon: 'warning',
+              button: {
+                text: "Re-enable Fullscreen",
+                value: true,
+              },
+              closeOnClickOutside: false,
+              closeOnEsc: false,
+            }).then(() => {
+              requestFullscreen();
+            });
+          }
+        }, 1000);
       }
     };
     document.addEventListener('fullscreenchange', onFullscreenChange);
+    document.addEventListener('webkitfullscreenchange', onFullscreenChange);
+    document.addEventListener('mozfullscreenchange', onFullscreenChange);
+    document.addEventListener('MSFullscreenChange', onFullscreenChange);
+ 
     return () => {
       document.removeEventListener('fullscreenchange', onFullscreenChange);
+      document.removeEventListener('webkitfullscreenchange', onFullscreenChange);
+      document.removeEventListener('mozfullscreenchange', onFullscreenChange);
+      document.removeEventListener('MSFullscreenChange', onFullscreenChange);
     };
-  }, [requestFullscreen]);
-
+  }, [requestFullscreen, userInteracted, examStarted]);
+ 
   const handleSubmit = useCallback(async () => {
     sendLogsToServer();
     examActiveRef.current = false;
+    setExamStarted(false);
     try {
       if (document.exitFullscreen) {
         await document.exitFullscreen();
@@ -195,7 +312,7 @@ function TestPage() {
         document.msExitFullscreen();
       }
     } catch (e) {}
-    
+   
     document.removeEventListener('visibilitychange', handleVisibilityChange, false);
     document.removeEventListener('contextmenu', handleContextMenu, false);
     document.removeEventListener('keydown', handleKeyPress, false);
@@ -208,8 +325,10 @@ function TestPage() {
     });
     navigate('/dashboard');
   }, [sendLogsToServer, navigate, handleVisibilityChange, handleContextMenu, handleKeyPress]);
-
+ 
   useEffect(() => {
+    if (!examStarted) return;
+   
     const style = document.createElement('style');
     style.textContent = `
       @keyframes slideInUp {
@@ -222,7 +341,7 @@ function TestPage() {
           transform: translateY(0);
         }
       }
-      
+     
       @keyframes pulse {
         0%, 100% {
           transform: scale(1);
@@ -231,7 +350,7 @@ function TestPage() {
           transform: scale(1.02);
         }
       }
-      
+     
       .exam-container-pseudo::before {
         content: '';
         position: absolute;
@@ -241,24 +360,11 @@ function TestPage() {
         bottom: 0;
         background: radial-gradient(circle at 20% 80%, #00d4aa 0%, transparent 50%),
                     radial-gradient(circle at 80% 20%, #00a8ff 0%, transparent 50%);
-        opacity: 0.1;
-        z-index: 1;
+        opacity: 0.06;
+        z-index: 0;
+        pointer-events: none;
       }
-      
-      .exam-container-pseudo::after {
-        content: '';
-        position: absolute;
-        top: 0;
-        left: 0;
-        right: 0;
-        bottom: 0;
-        background-image: 
-          linear-gradient(rgba(0, 212, 170, 0.03) 1px, transparent 1px),
-          linear-gradient(90deg, rgba(0, 212, 170, 0.03) 1px, transparent 1px);
-        background-size: 50px 50px;
-        z-index: 1;
-      }
-      
+     
       .timer-urgent {
         animation: pulse 1s infinite;
         color: #ff6b6b !important;
@@ -266,7 +372,7 @@ function TestPage() {
     `;
     document.head.appendChild(style);
     getPreviousLogs();
-
+ 
     const timer = setInterval(() => {
       if (secs_left > 0) {
         setSecsLeft(prev => prev - 1);
@@ -278,42 +384,42 @@ function TestPage() {
         handleSubmit();
       }
     }, 1000);
-
+ 
     return () => {
       document.head.removeChild(style);
       clearInterval(timer);
     };
-  }, [mins_left, secs_left, getPreviousLogs, handleSubmit]);
-
+  }, [mins_left, secs_left, getPreviousLogs, handleSubmit, examStarted]);
+ 
   if (!location.state?.exam_code || !location.state?.student_name) {
     return <Navigate to="/dashboard" replace />;
   }
-
+ 
   const isTimeUrgent = mins_left <= 5;
-
+ 
   return (
-    <div 
+    <div
       className="exam-container-pseudo"
       ref={examContainerRef}
       style={{
-        background: 'linear-gradient(135deg, #1a1a1a 0%, #2d2d2d 50%, #000000 100%)',
+        background: '#f7f9fc',
         minHeight: '100vh',
-        padding: '80px 20px 20px',
+        padding: '80px 24px 24px',
         position: 'relative',
         display: 'grid',
-        gridTemplateColumns: '1fr 1fr',
+        gridTemplateColumns: '360px 1fr',
         gridTemplateRows: '100%',
         gridTemplateAreas: `
           "leftside exam"
         `,
-        gap: '20px'
+        gap: '24px'
       }}
     >
       {fullscreenPrompt && (
         <div style={{
           position: 'fixed',
           inset: 0,
-          background: 'rgba(0,0,0,0.6)',
+          background: 'rgba(0,0,0,0.9)',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
@@ -321,274 +427,342 @@ function TestPage() {
         }}>
           <div style={{
             background: 'white',
-            borderRadius: '12px',
-            padding: '20px',
-            maxWidth: '400px',
-            textAlign: 'center'
+            borderRadius: '16px',
+            padding: '40px',
+            maxWidth: '520px',
+            textAlign: 'center',
+            boxShadow: '0 20px 60px rgba(0,0,0,0.5)',
+            animation: 'slideInUp 0.5s ease-out'
           }}>
-            <h3 style={{ margin: '0 0 10px 0' }}>Enter Full Screen</h3>
-            <p style={{ margin: '0 0 15px 0', color: '#666' }}>
-              Full screen is required during the exam. Click below to continue.
-            </p>
-            <button
-              type="button"
-              onClick={requestFullscreen}
-              style={{
-                background: '#06b6d4',
-                color: 'white',
-                border: 'none',
-                borderRadius: '8px',
-                padding: '10px 16px',
-                fontWeight: 600,
-                cursor: 'pointer'
-              }}
-            >
-              Enter Full Screen
-            </button>
-          </div>
-        </div>
-      )}
-      {/* Header Section */}
-      <div 
-        style={{
-          gridArea: 'leftside',
-          display: 'grid',
-          gridTemplateRows: 'auto 1fr',
-          gap: '20px',
-          height: '100%'
-        }}
-      >
-        <div 
-          style={{
-            background: 'rgba(255, 255, 255, 0.95)',
-            backdropFilter: 'blur(20px)',
-            borderRadius: '15px',
-            padding: '20px',
-            boxShadow: '0 8px 16px rgba(0, 0, 0, 0.2)',
-            border: '1px solid rgba(0, 0, 0, 0.1)',
-            position: 'relative',
-            zIndex: 2,
-            animation: 'slideInUp 0.6s ease-out',
-            display: 'grid',
-            gridTemplateColumns: '1fr auto',
-            gridTemplateRows: 'auto auto',
-            gridTemplateAreas: `
-              "info timer"
-              "instructions exit"
-            `,
-            alignItems: 'start',
-            gap: '15px'
-          }}
-        >
-          {/* Candidate Info */}
-          <div style={{ gridArea: 'info' }}>
-            <h2 style={{
-              margin: 0,
-              fontSize: '1.3rem',
-              fontWeight: '700',
-              background: 'linear-gradient(45deg, #000000, #2d2d2d, #00d4aa)',
-              WebkitBackgroundClip: 'text',
-              WebkitTextFillColor: 'transparent',
-              backgroundClip: 'text'
-            }}>
-              {location.state?.student_name}
-            </h2>
-            <p style={{
-              margin: '5px 0 0 0',
-              fontSize: '0.9rem',
-              color: '#666666',
-              fontWeight: '500'
-            }}>
-              Exam ID: {location.state?.exam_code}
-            </p>
-          </div>
-
-          {/* Timer Section */}
-          <div style={{ gridArea: 'timer', textAlign: 'center' }}>
-            <h3
-              style={{
-                margin: '0 0 5px 0',
-                fontSize: '1rem',
-                color: '#666666',
-                fontWeight: '600'
-              }}
-            >
-              Time Remaining
+            <div style={{ fontSize: '48px', marginBottom: '20px' }}>🖥️</div>
+            <h3 style={{ margin: '0 0 15px 0', color: '#1a1a1a', fontSize: '1.4rem' }}>
+              Fullscreen Required to Start Exam
             </h3>
-            <div 
-              className={isTimeUrgent ? 'timer-urgent' : ''}
-              style={{
-                fontSize: '2rem',
-                fontWeight: '800',
-                fontFamily: 'monospace',
-                color: isTimeUrgent ? '#ff6b6b' : '#1a1a1a',
-                textShadow: '0 2px 4px rgba(0, 0, 0, 0.1)'
-              }}
-            >
-              {String(mins_left).padStart(2, '0')}:{String(secs_left).padStart(2, '0')}
-            </div>
-            {isTimeUrgent && (
-              <p style={{
-                margin: '5px 0 0 0',
-                color: '#ff6b6b',
-                fontWeight: '600',
-                fontSize: '0.8rem'
-              }}>
-                ⚠️ Time is running out!
-              </p>
-            )}
-          </div>
-
-          {/* Instructions */}
-          <div style={{ gridArea: 'instructions' }}>
-            <h4 style={{
-              margin: '0 0 8px 0',
-              fontSize: '1rem',
-              fontWeight: '700',
-              color: '#1a1a1a'
-            }}>
-              Important Instructions
-            </h4>
-            <p style={{
-              margin: 0,
-              fontSize: '0.8rem',
-              color: '#666666',
-              lineHeight: '1.5',
-              // maxWidth: '500px',
-            }}>
-              🔒 Your session is being monitored. Avoid tab switching, right-clicking, or using Ctrl/Alt keys.<br />
-              📹 Keep your face visible to the camera at all times.<br />
-              📱 Remove any prohibited objects from view.
+            <p style={{ margin: '0 0 10px 0', color: '#666', lineHeight: '1.6' }}>
+              The exam will only begin after you enter fullscreen mode. All monitoring systems will start once fullscreen is active.
             </p>
-          </div>        
-
-          {/* Exit Button */}
-          <div style={{ gridArea: 'exit', justifySelf: 'end', alignSelf: 'center' }}>
+            <div style={{
+              background: 'rgba(6,182,212,0.1)',
+              border: '1px solid rgba(6,182,212,0.3)',
+              borderRadius: '8px',
+              padding: '12px',
+              margin: '15px 0',
+              color: '#0891b2'
+            }}>
+              <strong>📌 For Edge users:</strong> You may see a permission prompt - please click "Allow" when requested.
+            </div>
             <button
               type="button"
-              onClick={handleSubmit}
+              onClick={handleUserInteraction}
               style={{
-                zIndex: 1000,
-                background: 'linear-gradient(45deg, #ff6b6b, #ffa726)',
+                background: 'linear-gradient(45deg, #06b6d4, #0ea5e9)',
                 color: 'white',
                 border: 'none',
-                borderRadius: '10px',
-                padding: '12px 24px',
-                fontSize: '14px',
-                fontWeight: '600',
-                textTransform: 'uppercase',
-                letterSpacing: '1px',
+                borderRadius: '12px',
+                padding: '16px 32px',
+                fontWeight: 600,
                 cursor: 'pointer',
+                fontSize: '18px',
                 transition: 'all 0.3s ease',
-                boxShadow: '0 4px 15px rgba(255, 107, 107, 0.3)',
-                position: 'relative',
-                overflow: 'hidden',
-                minWidth: '120px'
+                boxShadow: '0 4px 20px rgba(6,182,212,0.3)',
+                width: '100%',
+                marginBottom: '15px'
               }}
               onMouseEnter={(e) => {
                 e.target.style.transform = 'translateY(-2px)';
-                e.target.style.boxShadow = '0 8px 25px rgba(255, 107, 107, 0.4)';
+                e.target.style.boxShadow = '0 8px 30px rgba(6,182,212,0.4)';
               }}
               onMouseLeave={(e) => {
                 e.target.style.transform = 'translateY(0)';
-                e.target.style.boxShadow = '0 4px 15px rgba(255, 107, 107, 0.3)';
+                e.target.style.boxShadow = '0 4px 20px rgba(6,182,212,0.3)';
               }}
             >
-              Exit Exam
+              Enter Fullscreen & Start Exam
             </button>
+            <p style={{ margin: '0', fontSize: '0.85rem', color: '#999', lineHeight: '1.4' }}>
+              🔒 Monitoring will begin only after fullscreen is active<br/>
+              ⚠️ F11, Escape, Ctrl, and Alt keys will be blocked during the exam
+            </p>
           </div>
         </div>
-
-        {/* Camera Detection */}
-        <div 
-          style={{
-            // gridArea: 'detection',
-            background: 'rgba(255, 255, 255, 0.95)',
-            backdropFilter: 'blur(20px)',
-            borderRadius: '15px',
-            padding: '20px',
-            boxShadow: '0 8px 16px rgba(0, 0, 0, 0.2)',
-            border: '1px solid rgba(0, 0, 0, 0.1)',
-            position: 'relative',
-            zIndex: 2,
-            animation: 'slideInUp 0.9s ease-out',
-            display: 'flex',
-            flexDirection: 'column',
-            height: '100%',
-          }}
-        >
-          <h4 style={{
-            margin: '0 0 15px 0',
-            fontSize: '1.1rem',
-            fontWeight: '700',
-            color: '#1a1a1a',
-            textAlign: 'center'
-          }}>
-            Camera Monitoring
-          </h4>
-          
+      )}
+ 
+      {/* PRE-EXAM STATUS - SHOW WHILE WAITING FOR FULLSCREEN */}
+      {!examStarted && !fullscreenPrompt && (
+        <div style={{
+          position: 'fixed',
+          inset: 0,
+          background: 'rgba(0,0,0,0.8)',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          zIndex: 9999
+        }}>
           <div style={{
-            border: '2px solid rgba(0, 0, 0, 0.1)',
+            background: 'white',
             borderRadius: '12px',
-            overflow: 'hidden',
-            position: 'relative',
-            width: '100%',
-            flex: 1,
-            minHeight: 0
+            padding: '30px',
+            textAlign: 'center',
+            boxShadow: '0 10px 30px rgba(0,0,0,0.3)'
           }}>
-            <Detection 
-              FaceNotVisible={update_face_not_visible}
-              MultipleFacesVisible={update_multiple_faces_visible}
-              MobilePhone={update_mobile_phone_found}
-              ProhibitedObject={update_prohibited_object_found}
-              BaselineDescriptor={location.state?.preverify_face_descriptor}
-              IdentityMismatch={update_identity_mismatch}
+            <div style={{ fontSize: '32px', marginBottom: '15px' }}>⏳</div>
+            <h3 style={{ margin: '0 0 10px 0', color: '#1a1a1a' }}>
+              Preparing Exam Environment
+            </h3>
+            <p style={{ margin: '0', color: '#666' }}>
+              Fullscreen activated. Starting monitoring systems...
+            </p>
+          </div>
+        </div>
+      )}
+ 
+      {/* MAIN EXAM INTERFACE - ONLY SHOW AFTER EXAM STARTS */}
+      {examStarted && (
+        <>
+          <div
+            style={{
+              gridArea: 'leftside',
+              display: 'grid',
+              gridTemplateRows: 'auto 1fr',
+              gap: '20px',
+              height: '100%'
+            }}
+          >
+            <div
+              style={{
+                background: 'rgba(255, 255, 255, 0.95)',
+                backdropFilter: 'blur(20px)',
+                borderRadius: '15px',
+                padding: '20px',
+                boxShadow: '0 8px 16px rgba(0, 0, 0, 0.2)',
+                border: '1px solid rgba(0, 0, 0, 0.1)',
+                position: 'relative',
+                zIndex: 2,
+                animation: 'slideInUp 0.6s ease-out',
+                display: 'grid',
+                gridTemplateColumns: '1fr',
+                gridTemplateRows: 'auto auto',
+                gridTemplateAreas: `
+                  "info"
+                  "instructions"
+                `,
+                alignItems: 'start',
+                gap: '15px'
+              }}
+            >
+              <div style={{ gridArea: 'info' }}>
+                <h2 style={{
+                  margin: 0,
+                  fontSize: '1.3rem',
+                  fontWeight: '700',
+                  background: 'linear-gradient(45deg, #000000, #2d2d2d, #00d4aa)',
+                  WebkitBackgroundClip: 'text',
+                  WebkitTextFillColor: 'transparent',
+                  backgroundClip: 'text'
+                }}>
+                  {location.state?.student_name}
+                </h2>
+                <p style={{
+                  margin: '5px 0 0 0',
+                  fontSize: '0.9rem',
+                  color: '#666666',
+                  fontWeight: '500'
+                }}>
+                  Exam ID: {location.state?.exam_code}
+                </p>
+                <div style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '8px',
+                  marginTop: '5px',
+                  padding: '4px 8px',
+                  background: isInFullscreen ? 'rgba(0,212,170,0.1)' : 'rgba(255,107,107,0.1)',
+                  color: isInFullscreen ? '#00d4aa' : '#ff6b6b',
+                  borderRadius: '6px',
+                  fontSize: '0.8rem',
+                  fontWeight: 600
+                }}>
+                  {isInFullscreen ? '🟢' : '🔴'}
+                  {isInFullscreen ? 'Fullscreen Active' : 'Fullscreen Required'}
+                </div>
+              </div>
+              <div style={{ gridArea: 'instructions' }}>
+                <h4 style={{
+                  margin: '0 0 8px 0',
+                  fontSize: '1rem',
+                  fontWeight: '700',
+                  color: '#1a1a1a'
+                }}>
+                  Monitoring Active
+                </h4>
+                <p style={{
+                  margin: 0,
+                  fontSize: '0.8rem',
+                  color: '#666666',
+                  lineHeight: '1.5',
+                }}>
+                  🔒 Session monitoring is now active<br />
+                  📹 Keep your face visible to the camera<br />
+                  📱 Remove any prohibited objects from view
+                </p>
+              </div>        
+            </div>
+ 
+            <div
+              style={{
+                background: 'rgba(255, 255, 255, 0.95)',
+                backdropFilter: 'blur(20px)',
+                borderRadius: '15px',
+                padding: '20px',
+                boxShadow: '0 8px 16px rgba(0, 0, 0, 0.2)',
+                border: '1px solid rgba(0, 0, 0, 0.1)',
+                position: 'relative',
+                zIndex: 2,
+                animation: 'slideInUp 0.9s ease-out',
+                display: 'flex',
+                flexDirection: 'column',
+                height: '100%',
+              }}
+            >
+              <h4 style={{
+                margin: '0 0 15px 0',
+                fontSize: '1.1rem',
+                fontWeight: '700',
+                color: '#1a1a1a',
+                textAlign: 'center'
+              }}>
+                Camera Monitoring
+              </h4>
+             
+              <div style={{
+                border: '2px solid rgba(0, 0, 0, 0.1)',
+                borderRadius: '12px',
+                overflow: 'hidden',
+                position: 'relative',
+                width: '100%',
+                flex: 1,
+                minHeight: 0,
+                background: '#0b1020',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                aspectRatio: '16 / 9'
+              }}>
+                <span style={{
+                  position: 'absolute',
+                  top: 10,
+                  left: 10,
+                  background: '#ef4444',
+                  color: '#ffffff',
+                  borderRadius: '999px',
+                  fontSize: 12,
+                  fontWeight: 700,
+                  padding: '4px 8px',
+                  zIndex: 2
+                }}>Live</span>
+                {/* Monitoring components overlay (non-interactive to avoid click blocking) */}
+                <div style={{ position: 'absolute', inset: 0, pointerEvents: 'none' }}>
+                  <Detection
+                    FaceNotVisible={update_face_not_visible}
+                    MultipleFacesVisible={update_multiple_faces_visible}
+                    MobilePhone={update_mobile_phone_found}
+                    ProhibitedObject={update_prohibited_object_found}
+                    BaselineDescriptor={location.state?.preverify_face_descriptor}
+                    IdentityMismatch={update_identity_mismatch}
+                  />
+                  <VoiceDetection
+                    onSpeechChange={setBackgroundSpeech}
+                    alertOnBackgroundSpeech={true}
+                    sensitivity={0.11}
+                  />
+                </div>
+              </div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 12 }}>
+                <span style={{ width: 8, height: 8, borderRadius: 999, background: '#16a34a', display: 'inline-block' }}></span>
+                <span style={{ fontSize: 13, fontWeight: 700, color: '#0f172a' }}>Monitoring Active</span>
+              </div>
+            </div>
+          </div>
+ 
+          <div
+            style={{
+              gridArea: 'exam',
+              background: '#ffffff',
+              borderRadius: '16px',
+              padding: '16px',
+              border: '1px solid #e5e7eb',
+              boxShadow: '0 1px 2px rgba(0,0,0,0.06)',
+              position: 'relative',
+              zIndex: 2,
+              display: 'flex',
+              flexDirection: 'column'
+            }}
+          >
+            {/* Top control bar: Timer + Exit Exam (like second screenshot) */}
+            <div style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'flex-end',
+              gap: '12px',
+              padding: '8px 8px 12px',
+              borderBottom: '1px solid #e5e7eb'
+            }}>
+              <div style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '8px',
+                padding: '8px 12px',
+                borderRadius: '12px',
+                background: '#f3f4f6',
+                color: '#374151',
+                fontWeight: 600,
+                fontSize: '14px',
+                boxShadow: 'inset 0 1px 2px rgba(0,0,0,0.06)'
+              }}>
+                <span style={{ display: 'inline-flex', alignItems: 'center' }}>🕒</span>
+                <span>Time Remaining</span>
+                <span className={isTimeUrgent ? 'timer-urgent' : ''} style={{
+                  fontFamily: 'monospace',
+                  fontSize: '18px',
+                  fontWeight: 800,
+                  color: isTimeUrgent ? '#ff6b6b' : '#111827'
+                }}>
+                  {String(mins_left).padStart(2, '0')}:{String(secs_left).padStart(2, '0')}
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={handleSubmit}
+                style={{
+                  background: '#ef4444',
+                  color: 'white',
+                  border: 'none',
+                  borderRadius: '10px',
+                  padding: '10px 16px',
+                  fontSize: '14px',
+                  fontWeight: '700',
+                  cursor: 'pointer',
+                  boxShadow: '0 4px 12px rgba(239,68,68,0.35)'
+                }}
+              >
+                Exit Exam
+              </button>
+            </div>
+            <iframe
+              src={location.state?.exam_link}
+              style={{
+                width: '100%',
+                height: '100%',
+                border: 'none',
+                borderRadius: '12px'
+              }}
+              title="Exam"
             />
           </div>
-        </div>
-      </div>
-
-      {/* Exam Portal */}
-      <div 
-        style={{
-          gridArea: 'exam',
-          background: 'rgba(255, 255, 255, 0.95)',
-          backdropFilter: 'blur(20px)',
-          borderRadius: '15px',
-          padding: '20px',
-          boxShadow: '0 8px 16px rgba(0, 0, 0, 0.2)',
-          border: '1px solid rgba(0, 0, 0, 0.1)',
-          position: 'relative',
-          zIndex: 2,
-          animation: 'slideInUp 1.0s ease-out',
-          display: 'flex',
-          flexDirection: 'column'
-        }}
-      >
-        <h4 style={{
-          margin: '0 0 15px 0',
-          fontSize: '1.1rem',
-          fontWeight: '700',
-          color: '#1a1a1a',
-          textAlign: 'center'
-        }}>
-          Exam Portal
-        </h4>
-        
-        <iframe
-          src={location.state?.exam_link}
-          style={{
-            width: '100%',
-            height: '100%',
-            border: 'none',
-            borderRadius: '12px',
-            boxShadow: '0 4px 8px rgba(0, 0, 0, 0.1)'
-          }}
-          title="Exam"
-        />
-      </div>
+        </>
+      )}
     </div>
   );
 }
-
+ 
 export default TestPage;

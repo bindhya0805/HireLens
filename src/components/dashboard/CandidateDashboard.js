@@ -3,15 +3,11 @@ import TextField from "@mui/material/TextField";
 import { useNavigate } from "react-router-dom";
 import moment from "moment";
 import API from "../../actions/axios";
-import LogoutRoundedIcon from "@mui/icons-material/LogoutRounded";
-import { useDispatch } from "react-redux";
-import { logoutUser } from "../../actions/authActions";
 
 const CandidateDashboard = ({ name, student_email }) => {
   const [exam_code, setExamCode] = useState("");
   const [error, setError] = useState("");
   const navigate = useNavigate();
-  const dispatch = useDispatch();
 
   useEffect(() => {
     const style = document.createElement("style");
@@ -131,21 +127,13 @@ const CandidateDashboard = ({ name, student_email }) => {
     </svg>
   );
 
-  const GlobeIcon = () => (
-    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-      <circle cx="12" cy="12" r="10"/>
-      <line x1="2" y1="12" x2="22" y2="12"/>
-      <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>
-    </svg>
-  );
-
   return (
     <div
       className="candidate-dashboard"
       style={{
         minHeight: "100vh",
         background: "#f9fafb",
-        padding: "40px 24px",
+        padding: "90px 40px 24px",
         boxSizing: "border-box",
         display: "flex",
         flexDirection: "column",
@@ -154,45 +142,6 @@ const CandidateDashboard = ({ name, student_email }) => {
       }}
     >
       <div>
-        {/* Logo */}
-        <div style={{ display: 'flex', alignItems: 'center', position: 'absolute'}}>            
-          <img 
-            src="/hirelens.png" 
-            alt="Hirelens Logo" 
-            style={{
-              height: '70px',
-              width: 'auto',
-              filter: 'none',
-              transition: 'all 0.3s ease'
-            }}
-          />
-        </div>
-        {/* Logout Button */}
-        <div style={{ position: 'absolute', right: 24, top: 24 }}>
-          <button
-            onClick={() => { dispatch(logoutUser()); navigate('/login'); }}
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: 8,
-              background: '#ef4444',
-              color: '#ffffff',
-              border: 'none',
-              borderRadius: 8,
-              padding: '10px 14px',
-              fontWeight: 600,
-              cursor: 'pointer',
-              boxShadow: '0 4px 10px rgba(239,68,68,0.25)',
-              transition: 'all 0.15s',
-            }}
-            onMouseEnter={(e) => { e.currentTarget.style.filter = 'brightness(1.05)'; }}
-            onMouseLeave={(e) => { e.currentTarget.style.filter = 'none'; }}
-            aria-label="Logout"
-          >
-            <LogoutRoundedIcon fontSize="small" />
-            Logout
-          </button>
-        </div>
         {/* Header */}
         <div style={{ textAlign: "center", marginBottom: 40 }}>
           <h1 style={{ 

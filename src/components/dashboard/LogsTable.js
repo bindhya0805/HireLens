@@ -1,24 +1,25 @@
 import { useState, useMemo, useEffect } from 'react';
 import Box from '@mui/material/Box';
-import Table from '@mui/material/Table';
-import TableBody from '@mui/material/TableBody';
-import TableCell from '@mui/material/TableCell';
-import TableContainer from '@mui/material/TableContainer';
-import TableHead from '@mui/material/TableHead';
-import TableRow from '@mui/material/TableRow';
 import Typography from '@mui/material/Typography';
 import Paper from '@mui/material/Paper';
 import TextField from '@mui/material/TextField';
 import Tabs from '@mui/material/Tabs';
 import Tab from '@mui/material/Tab';
-import InputAdornment from '@mui/material/InputAdornment';
 import SearchIcon from '@mui/icons-material/Search';
 import TablePagination from '@mui/material/TablePagination';
 import LogDetails from './logDetails';
 import { DatePicker } from 'antd';
 import dayjs from 'dayjs';
+import { FiFileText } from "react-icons/fi";
+import OpenInNewOutlinedIcon from '@mui/icons-material/OpenInNewOutlined';
+import PersonOutlineOutlinedIcon from '@mui/icons-material/PersonOutlineOutlined';
+import EventOutlinedIcon from '@mui/icons-material/EventOutlined';
+import AccessTimeOutlinedIcon from '@mui/icons-material/AccessTimeOutlined';
+import TimerOutlinedIcon from '@mui/icons-material/TimerOutlined';
+import { IoCopyOutline } from "react-icons/io5";
+import { IconButton } from '@mui/material';
 
-export const LogsTable = ({codes, codesLoading, codesError}) => {
+export const LogsTable = ({codes, codesLoading, codesError, onCreateExam}) => {
   const [selectedExamCode, setSelectedExamCode] = useState(null);
   const [showLogDetails, setShowLogDetails] = useState(false);
   const [activeTab, setActiveTab] = useState(0);
@@ -68,77 +69,6 @@ export const LogsTable = ({codes, codesLoading, codesError}) => {
     setPage(0);
   }, [emailFilter, dateFilter]);
 
-  // Consistent TextField styling (same as your dialog)
-  const textFieldStyles = {
-    '& .MuiInputLabel-root': {
-      color: '#64748b',
-      fontWeight: 500,
-      fontSize: '14px',
-    },
-    '& .MuiInputLabel-root.Mui-focused': {
-      color: '#06b6d4',
-    },
-    '& .MuiInputBase-root': {
-      backgroundColor: '#fafafa',
-      border: '1px solid #d9d9d9',
-      borderRadius: '6px',
-      padding: '4px 11px',
-      fontSize: '14px',
-      lineHeight: '1.5714285714285714',
-      position: 'relative',
-      display: 'inline-flex',
-      width: '100%',
-      minHeight: '32px',
-      color: 'rgba(0, 0, 0, 0.88)',
-      fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif',
-      transition: 'all 0.2s',
-      '&:hover': {
-        borderColor: '#4096ff',
-        backgroundColor: '#fafafa',
-      },
-      '&.Mui-focused': {
-        borderColor: '#06b6d4',
-        outline: '0',
-        boxShadow: '0 0 0 2px rgba(6, 182, 212, 0.1)',
-        backgroundColor: '#fff',
-      },
-    },
-    '& .MuiInputBase-input': {
-      padding: '4px 0',
-      height: 'auto',
-      minHeight: '22px',
-      lineHeight: '1.5714285714285714',
-      border: 'none !important',
-      borderBottom: 'none !important',
-      boxShadow: 'none !important',
-      '&::placeholder': {
-        color: '#bfbfbf',
-        opacity: 1,
-      },
-      '&:focus': {
-        border: 'none !important',
-        borderBottom: 'none !important',
-        boxShadow: 'none !important',
-        outline: 'none !important',
-      },
-    },
-    '& .MuiOutlinedInput-root': {
-      '& fieldset': {
-        border: 'none',
-      },
-      '&:hover fieldset': {
-        border: 'none',
-      },
-      '&.Mui-focused fieldset': {
-        border: 'none',
-      },
-    },
-    // Handle InputAdornment styles
-    '& .MuiInputAdornment-root': {
-      marginRight: '8px',
-    },
-  };
-
   const handleRowClick = (codeData, has_candidate_attended) => {
     if (!has_candidate_attended) {
       return;
@@ -165,14 +95,20 @@ export const LogsTable = ({codes, codesLoading, codesError}) => {
     setPage(0);
   };
 
-  const formatDateTime = (dateTimeString) => {
+  const formatDate = (dateTimeString) => {
     const date = new Date(dateTimeString);
-    
-    return date.toLocaleString('en-IN', {
+    return date.toLocaleDateString('en-IN', {
       timeZone: 'Asia/Kolkata',
       year: 'numeric',
-      month: '2-digit', 
-      day: '2-digit',
+      month: '2-digit',
+      day: '2-digit'
+    });
+  };
+
+  const formatTime = (dateTimeString) => {
+    const date = new Date(dateTimeString);
+    return date.toLocaleTimeString('en-IN', {
+      timeZone: 'Asia/Kolkata',
       hour: 'numeric',
       minute: '2-digit',
       hour12: true
@@ -180,32 +116,34 @@ export const LogsTable = ({codes, codesLoading, codesError}) => {
   };
 
   const filteredAndCategorizedCodes = useMemo(() => {
-    if (!codes || codes.length === 0) return { active: [], expiredAttended: [], expiredNotAttended: [] };
+    if (!codes || codes.length === 0) return { all: [], active: [], expiredAttended: [], expiredNotAttended: [] };
 
     const filtered = codes.filter(code => {
-      const emailMatch = emailFilter === '' || 
-        code.candidate_mail.toLowerCase().includes(emailFilter.toLowerCase());
+      const q = emailFilter.trim().toLowerCase();
+      const emailMatch = q === '' || code.candidate_mail.toLowerCase().includes(q);
+      const codeMatch = q === '' || (code.exam_code || '').toLowerCase().includes(q);
       
       const rowDate = dayjs(code.date_time_start);
       const rowDateStr = rowDate.format('DD-MM-YYYY');
       
       const dateMatch = dateFilter === '' || rowDateStr === dateFilter;
       
-      return emailMatch && dateMatch;
+      return (emailMatch || codeMatch) && dateMatch;
     });
 
     const active = filtered.filter(code => !code.expired);
     const expiredAttended = filtered.filter(code => code.expired && code.has_candidate_attended);
     const expiredNotAttended = filtered.filter(code => code.expired && !code.has_candidate_attended);
 
-    return { active, expiredAttended, expiredNotAttended };
+    return { all: filtered, active, expiredAttended, expiredNotAttended };
   }, [codes, emailFilter, dateFilter]);
 
   const getCurrentTabData = () => {
     switch (activeTab) {
-      case 0: return filteredAndCategorizedCodes.active;
-      case 1: return filteredAndCategorizedCodes.expiredAttended;
-      case 2: return filteredAndCategorizedCodes.expiredNotAttended;
+      case 0: return filteredAndCategorizedCodes.all;
+      case 1: return filteredAndCategorizedCodes.active;
+      case 2: return filteredAndCategorizedCodes.expiredAttended;
+      case 3: return filteredAndCategorizedCodes.expiredNotAttended;
       default: return [];
     }
   };
@@ -217,151 +155,179 @@ export const LogsTable = ({codes, codesLoading, codesError}) => {
     return currentTabData.slice(startIndex, startIndex + rowsPerPage);
   }, [currentTabData, page, rowsPerPage]);
 
-  const renderTable = (data) => (
-    <Paper sx={{ 
-      width: '100%',
-      borderRadius: '12px',
-      overflow: 'hidden',
-      boxShadow: '0 4px 12px rgba(0, 0, 0, 0.1)'
-    }}>
-      <TableContainer sx={{ height: '92.5vh' }}>
-        <Table sx={{ minWidth: 550 }} aria-label="exam codes table">
-          <TableHead>
-            <TableRow sx={{ 
-              background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)'
-            }}>
-              <TableCell sx={{ 
-                color: 'white', 
-                fontWeight: 'bold',
-                fontSize: '14px'
-              }}>
-                S.No
-              </TableCell>
-              <TableCell sx={{ 
-                color: 'white', 
-                fontWeight: 'bold',
-                fontSize: '14px',
-              }}>
-                Exam Code
-              </TableCell>
-              <TableCell sx={{ 
-                color: 'white', 
-                fontWeight: 'bold',
-                fontSize: '14px'
-              }}>
-                Candidate Email
-              </TableCell>
-              <TableCell sx={{ 
-                color: 'white', 
-                fontWeight: 'bold',
-                fontSize: '14px'
-              }}>
-                Exam Date & Time
-              </TableCell>
-              <TableCell sx={{ 
-                color: 'white', 
-                fontWeight: 'bold',
-                fontSize: '14px'
-              }} align="center">
-                Code Status
-              </TableCell>
-              <TableCell sx={{ 
-                color: 'white', 
-                fontWeight: 'bold',
-                fontSize: '14px'
-              }} align="center">
-                Action
-              </TableCell>
-            </TableRow>
-          </TableHead>
-          <TableBody>
-            {data.map((codeData, index) => (
-              <TableRow
-                key={index}
-                onClick={() => handleRowClick(codeData.exam_code, codeData.has_candidate_attended)}
+  const renderList = (data) => (
+    <Paper
+      sx={{
+        width: '100%',
+        borderRadius: '12px',
+        boxShadow: 'none',
+      }}
+    >
+      {data.map((codeData, index) => {
+        const statusLabel = !codeData.expired
+          ? 'Active'
+          : codeData.has_candidate_attended
+            ? 'Attended'
+            : 'Not Attended';
+        const statusTextColor = !codeData.expired
+          ? '#065f46'
+          : codeData.has_candidate_attended
+            ? '#1d4ed8'
+            : '#b45309';
+        const statusBgColor = !codeData.expired
+          ? '#ecfdf3'
+          : codeData.has_candidate_attended
+            ? '#dbeafe'
+            : '#fef3c7';
+
+        return (
+          <Box
+            key={`${codeData.exam_code}-${index}`}
+            sx={{
+              border: '1px solid #e2e8f0',
+              borderRadius: '12px',
+              padding: '16px',
+              transition: 'all 0.2s ease',
+              marginBottom: 1,
+              '&:hover': {
+                backgroundColor: '#f8fafc',
+              },
+            }}
+          >
+            <Box
+              sx={{
+                display: 'flex',
+                flexDirection: { xs: 'column', lg: 'row' },
+                alignItems: { lg: 'center' },
+                justifyContent: 'space-between',
+                gap: 2,
+              }}
+            >
+              <Box
                 sx={{
-                  cursor: codeData.has_candidate_attended ? 'pointer' : 'default',
-                  transition: 'all 0.3s ease',
-                  '&:hover': {
-                    backgroundColor: 'rgba(102, 126, 234, 0.08)',
-                    transform: 'scale(1.00)',
-                    boxShadow: '0 4px 12px rgba(0, 0, 0, 0.1)'
-                  },
-                  '&:nth-of-type(odd)': {
-                    backgroundColor: 'rgba(0, 0, 0, 0.02)',
-                  },
+                  display: 'flex',
+                  alignItems: 'flex-start',
+                  gap: 2,
+                  flex: 1,
                 }}
               >
-                <TableCell component="th" scope="row" sx={{ 
-                  fontWeight: '600',
-                  color: '#333'
-                }}>
-                  {page * rowsPerPage + index + 1}
-                </TableCell>
-                <TableCell sx={{ 
-                  fontWeight: '700',
-                  color: '#667eea',
-                  fontSize: '16px',
-                  letterSpacing: '0.5px'
-                }}>
-                  {codeData.exam_code}
-                </TableCell>
-                <TableCell sx={{ 
-                  color: '#666',
-                  fontSize: '14px'
-                }}>
-                  {codeData.candidate_mail}
-                </TableCell>                     
-                <TableCell sx={{ 
-                  fontWeight: '700',
-                  color: '#667eea',
-                  fontSize: '16px',
-                  letterSpacing: '0.5px'
-                }}>
-                  {formatDateTime(codeData.date_time_start)}
-                </TableCell>
-                <TableCell align="center">
-                  <span style={{
-                    background: codeData.expired 
-                      ? 'linear-gradient(45deg, #ff4757, #ff3742)' 
-                      : 'linear-gradient(45deg, #2ed573, #17c0eb)',
-                    color: 'white',
-                    padding: '6px 14px',
-                    borderRadius: '20px',
-                    fontSize: '12px',
-                    fontWeight: '600',
-                    textTransform: 'uppercase',
-                    display: 'inline-block',
-                    minWidth: '70px',
-                    boxShadow: '0 2px 8px rgba(0, 0, 0, 0.2)'
-                  }}>
-                    {codeData.expired ? 'Expired' : 'Active'}
-                  </span>
-                </TableCell>
-                <TableCell align="center">
-                  <span style={{
-                    color: '#667eea',
-                    fontSize: '12px',
-                    fontWeight: '500',
+                <Box
+                  sx={{
+                    width: 48,
+                    height: 48,
+                    backgroundColor: '#e0e7ff',
+                    borderRadius: '12px',
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
-                    gap: '4px'
-                  }}>
-                    {codeData.has_candidate_attended === true ? (
-                      <>
-                        <span>Click to view logs</span>
-                        <span style={{ fontSize: '14px' }}>→</span>
-                      </>
-                    ) : 'Not Attended'}                          
+                    flexShrink: 0,
+                  }}
+                >
+                  <FiFileText style={{ width: 24, height: 24, color: '#4f46e5' }} />
+                </Box>
+              <Box sx={{ flex: 1, minWidth: 0 }}>
+                <Box
+                  sx={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: 1,
+                    marginBottom: '8px',
+                  }}
+                >
+                  <Typography
+                    component="span"
+                    sx={{ color: '#111827', fontWeight: 500 }}
+                  >
+                    Exam Code:
+                  </Typography>
+                  <Box
+                    sx={{
+                      color: '#4f46e5',
+                      backgroundColor: '#eef2ff',
+                      padding: '4px 8px',
+                      borderRadius: '6px',
+                      textTransform: 'none',
+                      minWidth: 'auto',
+                      fontSize: '14px',
+                      fontFamily: 'monospace',
+                      '&:hover': {
+                        backgroundColor: '#ddd6fe',
+                      },
+                    }}
+                  >
+                    {codeData.exam_code}
+                  </Box>
+                  <IconButton
+                    onClick={() => navigator.clipboard.writeText(codeData.exam_code)}
+                    size="small"
+                    sx={{
+                      color: '#9ca3af',
+                      backgroundColor: 'transparent',
+                      '&:hover': {
+                        color: '#4b5563',
+                      },
+                      '&:focus': {
+                        backgroundColor: 'transparent',
+                      },
+                    }}
+                  >
+                    <IoCopyOutline style={{ width: 16, height: 16 }} />
+                  </IconButton>
+                </Box>
+                <div style={{ display: 'flex', gap: '14px', marginTop: 8, color: '#64748b', fontSize: 12 }}>
+                  <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                    <PersonOutlineOutlinedIcon fontSize="small" /> {codeData.candidate_mail}
                   </span>
-                </TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-      </TableContainer>
-      
+                  <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                    <EventOutlinedIcon fontSize="small" /> {formatDate(codeData.date_time_start)}
+                  </span>
+                  <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                    <AccessTimeOutlinedIcon fontSize="small" /> {formatTime(codeData.date_time_start)}
+                  </span>
+                  {codeData.duration ? (
+                    <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                      <TimerOutlinedIcon fontSize="small" /> {codeData.duration} min
+                    </span>
+                  ) : null}
+                </div>
+              </Box>
+            </Box>
+
+            <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+              <span style={{
+                background: statusBgColor,
+                color: statusTextColor,
+                padding: '6px 10px',
+                borderRadius: '999px',
+                fontSize: 12,
+                fontWeight: 700,
+                border: '1px solid #e5e7eb'
+              }}>{statusLabel}</span>
+              <button
+                onClick={() => codeData.has_candidate_attended && handleRowClick(codeData.exam_code, true)}
+                disabled={!codeData.has_candidate_attended}
+                style={{
+                  padding: '8px 12px',
+                  borderRadius: '10px',
+                  border: '1px solid #e5e7eb',
+                  background: codeData.has_candidate_attended ? '#ffffff' : '#f5f5f5',
+                  color: '#0f172a',
+                  fontWeight: 600,
+                  cursor: codeData.has_candidate_attended ? 'pointer' : 'not-allowed',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 6,
+                  boxShadow: codeData.has_candidate_attended ? '0 1px 2px rgba(0,0,0,0.06)' : 'none'
+                }}
+              >
+                <OpenInNewOutlinedIcon fontSize="small" /> View Logs
+              </button>
+            </div>
+          </Box>
+          </Box>
+        );
+      })}
+
       <TablePagination
         component="div"
         count={currentTabData.length}
@@ -371,35 +337,18 @@ export const LogsTable = ({codes, codesLoading, codesError}) => {
         onRowsPerPageChange={handleRowsPerPageChange}
         rowsPerPageOptions={[5, 10, 25, 50]}
         labelRowsPerPage="Rows per page:"
-        labelDisplayedRows={({ from, to, count }) => 
-          `${from}–${to} of ${count !== -1 ? count : `more than ${to}`}`
-        }
+        labelDisplayedRows={({ from, to, count }) => `${from}–${to} of ${count !== -1 ? count : `more than ${to}`}`}
         sx={{
           borderTop: '1px solid #e0e0e0',
-          '& .MuiTablePagination-toolbar': {
-            paddingLeft: '16px',
-            paddingRight: '16px',
-          },
-          '& .MuiTablePagination-selectLabel': {
-            fontSize: '14px',
-            color: '#666',
-          },
-          '& .MuiTablePagination-displayedRows': {
-            fontSize: '14px',
-            color: '#666',
-          },
-          '& .MuiTablePagination-select': {
-            fontSize: '14px',
-          },
+          '& .MuiTablePagination-toolbar': { paddingLeft: '16px', paddingRight: '16px' },
+          '& .MuiTablePagination-selectLabel': { fontSize: '14px', color: '#666' },
+          '& .MuiTablePagination-displayedRows': { fontSize: '14px', color: '#666' },
+          '& .MuiTablePagination-select': { fontSize: '14px' },
           '& .MuiIconButton-root': {
             color: '#667eea',
             backgroundColor: 'transparent',
-            '&:hover': {
-              backgroundColor: 'rgba(102, 126, 234, 0.08)',
-            },
-            '&.Mui-disabled': {
-              color: '#ccc',
-            },
+            '&:hover': { backgroundColor: 'rgba(102, 126, 234, 0.08)' },
+            '&.Mui-disabled': { color: '#ccc' },
           },
         }}
       />
@@ -408,104 +357,104 @@ export const LogsTable = ({codes, codesLoading, codesError}) => {
 
   return (
     <Box sx={{ width: '100%' }} className="logs-table-container">
-      {/* Header Section */}
+      {/* Filters Bar */}
       <div style={{
-        textAlign: 'center',
-        marginBottom: '30px',
-      }}>
-        <h2 style={{
-          fontSize: '1.8rem',
-          fontWeight: '700',
-          marginBottom: '10px',
-          background: 'linear-gradient(45deg, #000000, #2d2d2d, #00d4aa)',
-          WebkitBackgroundClip: 'text',
-          WebkitTextFillColor: 'transparent',
-          backgroundClip: 'text',
-          fontFamily: 'Roboto, monospace',
-          marginTop: '0px',
-        }}>
-          Interview Logs Dashboard
-        </h2>
-        <p style={{
-          color: '#666666',
-          fontSize: '1rem',
-          marginBottom: '10px',
-          fontWeight: '400'
-        }}>
-          Select an exam code to view candidate activity logs and proctoring data.
-        </p>
-      </div>
-
-      {/* Filters Section */}
-      <div style={{
-        background: 'rgba(255, 255, 255, 0.95)',
-        borderRadius: '15px',
-        padding: '20px',
+        background: '#ffffff',
+        borderRadius: '16px',
+        padding: '16px',
         marginBottom: '20px',
-        border: '1px solid rgba(0, 0, 0, 0.1)',
-        boxShadow: '0 4px 8px rgba(0, 0, 0, 0.1)'
+        border: '1px solid #e5e7eb',
+        boxShadow: '0 1px 2px rgba(0,0,0,0.06)',
+        display: 'flex',
+        alignItems: 'center',
+        gap: '16px',
+        justifyContent: 'space-between'
       }}>
-        <Typography variant="h6" component="div" sx={{ 
-          mb: 2, 
-          textAlign: 'center',
-          fontWeight: '600',
-          color: '#333'
-        }}>
-          Filter Options
-        </Typography>
-        
-        <div style={{
-          display: 'flex',
-          gap: '20px',
-          flexWrap: 'wrap',
-          justifyContent: 'center',
-          alignItems: 'center'
-        }}>
-          <TextField
-            placeholder="Search by email"
-            variant="outlined"
-            size="small"
-            value={emailFilter}
-            onChange={(e) => setEmailFilter(e.target.value)}
-            sx={{
-              minWidth: '250px',
-              ...textFieldStyles
-            }}
-            InputProps={{
-              startAdornment: (
-                <InputAdornment position="start">
-                  <SearchIcon sx={{ color: '#64748b' }} />
-                </InputAdornment>
-              ),
-              disableUnderline: true,
-              className: 'browser-default'
-            }}
-          />
-          
-          <DatePicker
-            placeholder="Select date"
-            format="DD-MM-YYYY"
-            value={dateFilter ? dayjs(dateFilter, 'DD-MM-YYYY') : null}
-            onChange={(date) => setDateFilter(date ? date.format('DD-MM-YYYY') : '')}
-            style={{
-              minWidth: '280px',
-              height: '40px',
-              backgroundColor: '#fafafa',
-              borderRadius: '6px'
-            }}
-            popupStyle={{ zIndex: 99999 }}
-          />
+        <div style={{ display: 'flex', gap: '16px', alignItems: 'center', flex: 1 }}>
+          {/* Search pill */}
+          <div style={{
+            flex: 1,
+            display: 'flex',
+            alignItems: 'center',
+            gap: '10px',
+            background: '#f3f4f6',
+            borderRadius: '12px',
+            padding: '10px 12px',
+            border: '1px solid #e5e7eb'
+          }}>
+            <SearchIcon sx={{ color: '#9aa2af' }} />
+            <TextField
+              placeholder="Search by email or exam code..."
+              variant="standard"
+              value={emailFilter}
+              onChange={(e) => setEmailFilter(e.target.value)}
+              InputProps={{
+                disableUnderline: true,
+                className: 'browser-default'
+              }}
+              sx={{
+                flex: 1,
+                '& .MuiInputBase-input': {
+                  padding: 0,
+                  fontSize: '14px',
+                  color: '#0f172a'
+                }
+              }}
+            />
+          </div>
+
+          {/* Date pill */}
+          <div style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: '10px',
+            background: '#f3f4f6',
+            borderRadius: '12px',
+            padding: '6px 10px',
+            border: '1px solid #e5e7eb'
+          }}>
+            <DatePicker
+              placeholder="dd-mm-yyyy"
+              format="DD-MM-YYYY"
+              value={dateFilter ? dayjs(dateFilter, 'DD-MM-YYYY') : null}
+              onChange={(date) => setDateFilter(date ? date.format('DD-MM-YYYY') : '')}
+              style={{
+                minWidth: '160px',
+                height: '32px',
+                background: 'transparent',
+                border: 'none'
+              }}
+              popupStyle={{ zIndex: 99999 }}
+            />
+          </div>
         </div>
+
+        {/* Create New Exam button */}
+        <button
+          onClick={() => onCreateExam && onCreateExam()}
+          style={{
+            height: '40px',
+            padding: '0 18px',
+            borderRadius: '10px',
+            border: 'none',
+            background: '#2563eb',
+            color: '#fff',
+            boxShadow: '0 6px 14px rgba(37,99,235,0.25)',
+            cursor: 'pointer',
+          }}
+        >
+          +  Create New Exam
+        </button>
       </div>
 
       {/* Main Content */}
       <div style={{
-        background: 'rgba(255, 255, 255, 0.95)',
-        borderRadius: '15px',
-        padding: '25px',
+        background: '#ffffff',
+        borderRadius: '16px',
+        padding: '24px',
         marginBottom: '20px',
-        border: '1px solid rgba(0, 0, 0, 0.1)',
-        boxShadow: '0 8px 16px rgba(0, 0, 0, 0.1)'
+        border: '1px solid #e5e7eb',
+        boxShadow: '0 1px 2px rgba(0,0,0,0.06)'
       }}>
         {codesLoading ? (
           <div style={{ textAlign: 'center', padding: '40px' }}>
@@ -541,34 +490,41 @@ export const LogsTable = ({codes, codesLoading, codesError}) => {
                     fontSize: '14px',
                     textTransform: 'none',
                     minWidth: '140px',
-                    '&:nth-of-type(1)': { color: '#2ed573', background: 'transparent' },
-                    '&:nth-of-type(2)': { color: '#ff6b6b', background: 'transparent' }, 
-                    '&:nth-of-type(3)': { color: '#ffa502', background: 'transparent' },
+                    '&:nth-of-type(1)': { color: '#0f172a', background: 'transparent' },
+                    '&:nth-of-type(2)': { color: '#10b981', background: 'transparent' },
+                    '&:nth-of-type(3)': { color: '#3b82f6', background: 'transparent' }, 
+                    '&:nth-of-type(4)': { color: '#f59e0b', background: 'transparent' },
                   },
                   '& .Mui-selected': {
-                    '&:nth-of-type(1)': { color: '#2ed573 !important' },
-                    '&:nth-of-type(2)': { color: '#ff6b6b !important' },
-                    '&:nth-of-type(3)': { color: '#ffa502 !important' },
+                    '&:nth-of-type(1)': { color: '#0f172a !important' },
+                    '&:nth-of-type(2)': { color: '#10b981 !important' },
+                    '&:nth-of-type(3)': { color: '#3b82f6 !important' },
+                    '&:nth-of-type(4)': { color: '#f59e0b !important' },
                     fontWeight: '700'
                   },
                   '& .MuiTabs-indicator': {
-                    backgroundColor: activeTab === 0 ? '#2ed573' : 
-                      activeTab === 1 ? '#ff6b6b' : '#ffa502',
-                    height: '3px'
+                    backgroundColor: activeTab === 0 ? '#0f172a' : 
+                      activeTab === 1 ? '#10b981' : activeTab === 2 ? '#3b82f6' : '#f59e0b',
+                    height: '3px',
+                    borderRadius: '3px'
                   }
                 }}
               >
                 <Tab 
+                  label={`All Exams (${filteredAndCategorizedCodes.all.length})`}
+                  sx={{ color: '#0f172a' }}
+                />
+                <Tab 
                   label={`Active (${filteredAndCategorizedCodes.active.length})`}
-                  sx={{ color: '#2ed573' }}
+                  sx={{ color: '#10b981' }}
                 />
                 <Tab 
                   label={`Attended (${filteredAndCategorizedCodes.expiredAttended.length})`}
-                  sx={{ color: '#ff6b6b' }}
+                  sx={{ color: '#3b82f6' }}
                 />
                 <Tab 
                   label={`Not Attended (${filteredAndCategorizedCodes.expiredNotAttended.length})`}
-                  sx={{ color: '#ffa502' }}
+                  sx={{ color: '#f59e0b' }}
                 />
               </Tabs>
             </Box>
@@ -581,7 +537,7 @@ export const LogsTable = ({codes, codesLoading, codesError}) => {
                 </Typography>
               </div>
             ) : (
-              renderTable(paginatedData)
+              renderList(paginatedData)
             )}
           </>
         )}
