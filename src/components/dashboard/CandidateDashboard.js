@@ -1,416 +1,473 @@
 import { useState, useEffect } from "react";
-import TextField from '@mui/material/TextField';
+import TextField from "@mui/material/TextField";
 import { useNavigate } from "react-router-dom";
 import moment from "moment";
 import API from "../../actions/axios";
+import LogoutRoundedIcon from "@mui/icons-material/LogoutRounded";
+import { useDispatch } from "react-redux";
+import { logoutUser } from "../../actions/authActions";
 
 const CandidateDashboard = ({ name, student_email }) => {
-    const [exam_code, setExamCode] = useState("");
-    const [error, setError] = useState("");
-    const navigate = useNavigate();
+  const [exam_code, setExamCode] = useState("");
+  const [error, setError] = useState("");
+  const navigate = useNavigate();
+  const dispatch = useDispatch();
 
-    useEffect(() => {
-        const style = document.createElement('style');
-        style.textContent = `
-            @keyframes slideInUp {
-                from {
-                    opacity: 0;
-                    transform: translateY(30px);
-                }
-                to {
-                    opacity: 1;
-                    transform: translateY(0);
-                }
-            }
-            
-            .student-container-pseudo::before {
-                content: '';
-                position: absolute;
-                top: 0;
-                left: 0;
-                right: 0;
-                bottom: 0;
-                background: radial-gradient(circle at 20% 80%, #00d4aa 0%, transparent 50%),
-                            radial-gradient(circle at 80% 20%, #00a8ff 0%, transparent 50%);
-                opacity: 0.1;
-                z-index: 1;
-            }
-            
-            .student-container-pseudo::after {
-                content: '';
-                position: absolute;
-                top: 0;
-                left: 0;
-                right: 0;
-                bottom: 0;
-                background-image: 
-                    linear-gradient(rgba(0, 212, 170, 0.03) 1px, transparent 1px),
-                    linear-gradient(90deg, rgba(0, 212, 170, 0.03) 1px, transparent 1px);
-                background-size: 50px 50px;
-                z-index: 1;
-            }
-            
-            .student-button-pseudo::before {
-                content: '';
-                position: absolute;
-                top: 0;
-                left: -100%;
-                width: 100%;
-                height: 100%;
-                background: linear-gradient(90deg, transparent, rgba(0, 212, 170, 0.3), transparent);
-                transition: left 0.5s;
-            }
-            
-            .student-button-pseudo:hover::before {
-                left: 100%;
-            }
-            
-            .student-button-pseudo:hover {
-                transform: translateY(-2px);
-                box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
-                background: linear-gradient(45deg, #2d2d2d, #000000) !important;
-            }
-            
-            .student-button-pseudo:active {
-                transform: translateY(0);
-            }
+  useEffect(() => {
+    const style = document.createElement("style");
+    style.textContent = `
+      .candidate-dashboard input:focus, 
+      .candidate-dashboard input {
+        border-bottom: 0 !important;
+        box-shadow: none !important;
+      }
+    `;
+    document.head.appendChild(style);
+    return () => document.head.removeChild(style);
+  }, []);
 
-            /* Override Materialize CSS input styles for CandidateDashboard */
-            .candidate-dashboard-container input:not([type]):not(.browser-default),
-            .candidate-dashboard-container input[type=text]:not(.browser-default),
-            .candidate-dashboard-container input[type=password]:not(.browser-default),
-            .candidate-dashboard-container input[type=email]:not(.browser-default),
-            .candidate-dashboard-container input[type=url]:not(.browser-default),
-            .candidate-dashboard-container input[type=time]:not(.browser-default),
-            .candidate-dashboard-container input[type=date]:not(.browser-default),
-            .candidate-dashboard-container input[type=datetime]:not(.browser-default),
-            .candidate-dashboard-container input[type=datetime-local]:not(.browser-default),
-            .candidate-dashboard-container input[type=tel]:not(.browser-default),
-            .candidate-dashboard-container input[type=number]:not(.browser-default),
-            .candidate-dashboard-container input[type=search]:not(.browser-default) {
-                border-bottom: none !important;
-                border: none !important;
-                background-color: transparent !important;
-                box-shadow: none !important;
-                height: auto !important;
-                margin: 0 !important;
-                padding: 4px 0 !important;
-            }
-            
-            /* Additional override for MUI specific classes */
-            .MuiInputBase-input.MuiOutlinedInput-input {
-                border-bottom: none !important;
-                border: none !important;
-                box-shadow: none !important;
-            }
-            
-            /* Override focus states from Materialize */
-            .candidate-dashboard-container input:focus:not([type]):not(.browser-default),
-            .candidate-dashboard-container input:focus[type=text]:not(.browser-default),
-            .candidate-dashboard-container input:focus[type=password]:not(.browser-default),
-            .candidate-dashboard-container input:focus[type=email]:not(.browser-default),
-            .candidate-dashboard-container input:focus[type=url]:not(.browser-default),
-            .candidate-dashboard-container input:focus[type=time]:not(.browser-default),
-            .candidate-dashboard-container input:focus[type=date]:not(.browser-default),
-            .candidate-dashboard-container input:focus[type=datetime]:not(.browser-default),
-            .candidate-dashboard-container input:focus[type=datetime-local]:not(.browser-default),
-            .candidate-dashboard-container input:focus[type=tel]:not(.browser-default),
-            .candidate-dashboard-container input:focus[type=number]:not(.browser-default),
-            .candidate-dashboard-container input:focus[type=search]:not(.browser-default) {
-                border-bottom: none !important;
-                border: none !important;
-                box-shadow: none !important;
-            }
-        `;
-        document.head.appendChild(style);
+  const textFieldStyles = {
+    '& .MuiInputLabel-root': {
+      display: 'none'
+    },
+    '& .MuiInputBase-root': {
+      backgroundColor: '#fff',
+      border: '1px solid #e5e7eb',
+      borderRadius: '8px',
+      padding: '12px 16px',
+      fontSize: '14px',
+      transition: 'all 0.2s',
+      '&:hover': { 
+        borderColor: '#d1d5db',
+        backgroundColor: '#fafafa'
+      },
+      '&.Mui-focused': {
+        borderColor: '#7c3aed',
+        backgroundColor: '#fff',
+        boxShadow: '0 0 0 3px rgba(124,58,237,0.1)'
+      }
+    },
+    '& .MuiOutlinedInput-root fieldset': { border: 'none' },
+    '& input': {
+      padding: '0 !important',
+      '&::placeholder': {
+        color: '#9ca3af',
+        opacity: 1
+      }
+    }
+  };
 
-        return () => {
-            if (document.head.contains(style)) {
-                document.head.removeChild(style);
-            }
-        };
-    }, []);
+  const checkExamCode = () => {
+    API.get(`/api/exams/examByCode?exam_code=${exam_code}`)
+      .then(function (response) {
+        let date_string = response.data.date_time_start;
+        const exam_date_time_start = new Date(date_string);
+        const exam_date_time_end = moment(exam_date_time_start)
+          .add(response.data.duration, "m")
+          .toDate();
+        const curr_date_time = new Date();
 
-    // Consistent TextField styling (same as your dialog and LogsTable)
-    const textFieldStyles = {
-        marginBottom: '20px',
-        '& .MuiInputLabel-root': {
-            color: '#64748b',
-            fontWeight: 500,
-            fontSize: '14px',
-            transform: 'translate(12px, -9px) scale(0.75)',
-            transformOrigin: 'top left',
-            background: 'rgba(255, 255, 255, 0.96)',
-            padding: '0 4px',
-            zIndex: 1,
-        },
-        '& .MuiInputLabel-root.Mui-focused': {
-            color: '#06b6d4',
-        },
-        '& .MuiInputBase-root': {
-            backgroundColor: '#fafafa',
-            border: '1px solid #d9d9d9',
-            borderImage: 'none',
-            borderRadius: '6px',
-            padding: '4px 11px',
-            fontSize: '14px',
-            lineHeight: '1.5714285714285714',
-            position: 'relative',
-            display: 'inline-flex',
-            width: '100%',
-            minHeight: '32px',
-            color: 'rgba(0, 0, 0, 0.88)',
-            fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif',
-            transition: 'all 0.2s',
-            '&:hover': {
-                borderColor: '#4096ff',
-                backgroundColor: '#fafafa',
-            },
-            '&.Mui-focused': {
-                borderColor: '#06b6d4',
-                outline: '0',
-                boxShadow: '0 0 0 2px rgba(6, 182, 212, 0.1)',
-                backgroundColor: '#fff',
-            },
-        },
-        '& .MuiInputBase-input': {
-            padding: '4px 0',
-            height: 'auto',
-            minHeight: '22px',
-            lineHeight: '1.5714285714285714',
-            border: 'none !important',
-            borderBottom: 'none !important',
-            boxShadow: 'none !important',
-            '&::placeholder': {
-                color: '#bfbfbf',
-                opacity: 1,
-            },
-            '&:focus': {
-                border: 'none !important',
-                borderBottom: 'none !important',
-                boxShadow: 'none !important',
-                outline: 'none !important',
-            },
-        },
-        '& .MuiOutlinedInput-root': {
-            '& fieldset': {
-                border: 'none',
-            },
-            '&:hover fieldset': {
-                border: 'none',
-            },
-            '&.Mui-focused fieldset': {
-                border: 'none',
-            },
-        },
-        // Remove all underlines for standard variant (comprehensive approach)
-        '& .MuiInput-root': {
-            '&:before, &:after, &:hover:not(.Mui-disabled):before': {
-                borderBottom: '0 !important',
-                content: 'none',
-            },
-        },
-        '& .MuiInput-underline': {
-            '&:before, &:after, &:hover:not(.Mui-disabled):before': {
-                borderBottom: '0 !important',
-                content: 'none',
-            },
-        },
-        '& .MuiFilledInput-root': {
-            '&:before, &:after, &:hover:not(.Mui-disabled):before': {
-                borderBottom: '0 !important',
-                content: 'none',
-            },
-        },
-        '& .MuiFilledInput-underline': {
-            '&:before, &:after, &:hover:not(.Mui-disabled):before': {
-                borderBottom: '0 !important',
-                content: 'none',
-            },
-        },
-    };
+        if (curr_date_time >= exam_date_time_start && curr_date_time < exam_date_time_end) {
+          const diff = Math.abs(exam_date_time_end - curr_date_time);
+          const diff_mins = Math.floor(diff / 1000 / 60);
+          const diff_secs = Math.floor(diff / 1000) % 60;
+          setError("Starting exam");
+          let data = {
+            exam_code: exam_code,
+            student_name: name,
+            student_email: student_email,
+            exam_link: response.data.exam_link,
+            prof_email: response.data.prof_email,
+            mins_left: diff_mins,
+            secs_left: diff_secs
+          };
+          navigate("/pre-verify", { state: data });
+        } else if (curr_date_time >= exam_date_time_end) {
+          setError("Exam has already ended");
+        } else {
+          setError("Exam has not started now");
+        }
+      })
+      .catch(function (error) {
+        console.log(error);
+        setError("Exam code is invalid");
+      });
+  };
 
-    const checkExamCode = () => {
-        // send exam code to server
-        API.get(`/api/exams/examByCode?exam_code=${exam_code}`)
-        .then(function (response) {
-            // if exam code is right
-            console.log(response);
-            let date_string = response.data.date_time_start;
-            const exam_date_time_start = new Date(date_string);
-            const exam_date_time_end = moment(exam_date_time_start).add(response.data.duration, 'm').toDate();
-            const curr_date_time = new Date();
+  // Icon components (simple SVG)
+  const CameraIcon = () => (
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+      <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/>
+      <circle cx="12" cy="13" r="4"/>
+    </svg>
+  );
 
-            // if exam has begun but not ended, then allow user to enter
-            if(curr_date_time >= exam_date_time_start && curr_date_time < exam_date_time_end){
-                
-              // calculate time remaining
-                var diff = Math.abs(exam_date_time_end - curr_date_time);
-                var diff_mins = Math.floor((diff/1000)/60);
-                var diff_secs = Math.floor(diff/1000)%60;
-                console.log(diff, diff_mins, diff_secs);
-                setError("Starting exam");
-                // pass data to exam page and start the exam
-                let data={
-                    exam_code: exam_code,
-                    student_name: name,
-                    student_email: student_email,
-                    exam_link: response.data.exam_link,
-                    prof_email: response.data.prof_email,
-                    mins_left: diff_mins,
-                    secs_left: diff_secs,
-                };
-                navigate('/pre-verify', { state: data });
-                 
-            }
+  const MonitorIcon = () => (
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+      <rect x="2" y="3" width="20" height="14" rx="2" ry="2"/>
+      <line x1="8" y1="21" x2="16" y2="21"/>
+      <line x1="12" y1="17" x2="12" y2="21"/>
+    </svg>
+  );
 
-            // if current time is after exam end time, show error
-            else if(curr_date_time >= exam_date_time_end){
-                setError("Exam has already ended");
-            }
+  const ShieldIcon = () => (
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+      <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+    </svg>
+  );
 
-            // if current time is before exam start, show error
-            else {
-                setError("Exam has not started now");
-            }
-          })
+  const AlertIcon = () => (
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+      <circle cx="12" cy="12" r="10"/>
+      <line x1="12" y1="8" x2="12" y2="12"/>
+      <line x1="12" y1="16" x2="12.01" y2="16"/>
+    </svg>
+  );
 
-          .catch(function (error) {
-            // if exam code is invalid show error
-            console.log(error);
-            setError("Exam code is invalid");
-          });
-    };
+  const CheckIcon = () => (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+      <circle cx="12" cy="12" r="10"/>
+      <polyline points="9 12 12 15 16 10"/>
+    </svg>
+  );
 
-    return (
-        <div 
-            className="student-container-pseudo responsive-container candidate-dashboard-container" 
+  const GlobeIcon = () => (
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+      <circle cx="12" cy="12" r="10"/>
+      <line x1="2" y1="12" x2="22" y2="12"/>
+      <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>
+    </svg>
+  );
+
+  return (
+    <div
+      className="candidate-dashboard"
+      style={{
+        minHeight: "100vh",
+        background: "#f9fafb",
+        padding: "40px 24px",
+        boxSizing: "border-box",
+        display: "flex",
+        flexDirection: "column",
+        alignItems: "center",
+        fontFamily: "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif"
+      }}
+    >
+      <div>
+        {/* Logo */}
+        <div style={{ display: 'flex', alignItems: 'center', position: 'absolute'}}>            
+          <img 
+            src="/hirelens.png" 
+            alt="Hirelens Logo" 
             style={{
-                background: 'linear-gradient(135deg, #1a1a1a 0%, #2d2d2d 50%, #000000 100%)',
-                minHeight: '100vh',
-                padding: '20px',
-                position: 'relative',
-                boxSizing: 'border-box',
-                display: 'flex',
-                flexDirection: 'column',
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: '30px'
+              height: '70px',
+              width: 'auto',
+              filter: 'none',
+              transition: 'all 0.3s ease'
             }}
-        >
-            {/* Welcome Card */}
-            <div 
-                className="responsive-card" 
-                style={{
-                    background: 'rgba(255, 255, 255, 0.95)',
-                    backdropFilter: 'blur(20px)',
-                    borderRadius: '20px',
-                    padding: '40px',
-                    boxShadow: '0 20px 40px rgba(0, 0, 0, 0.3), 0 0 0 1px rgba(255, 255, 255, 0.1)',
-                    border: '1px solid rgba(0, 0, 0, 0.1)',
-                    width: '100%',
-                    maxWidth: '600px',
-                    color: '#1a1a1a',
-                    position: 'relative',
-                    zIndex: 2,
-                    animation: 'slideInUp 0.6s ease-out',
-                    textAlign: 'center'
-                }}
-            >
-                <h1 
-                    className="responsive-title" 
-                    style={{
-                        fontSize: '2.5rem',
-                        fontWeight: '700',
-                        marginBottom: '10px',
-                        background: 'linear-gradient(45deg, #000000, #2d2d2d, #00d4aa)',
-                        WebkitBackgroundClip: 'text',
-                        WebkitTextFillColor: 'transparent',
-                        backgroundClip: 'text',
-                        fontFamily: 'Roboto, monospace'
-                    }}
-                >
-                    <b>Hey there,</b> {name?.split(" ")[0]}
-                </h1>
-                
-                <p style={{color: '#666666', fontSize: '1.1rem', marginBottom: '30px', fontWeight: '400'}}>
-                    Please enter the Interview Code to start
-                </p>
-                
-                <div style={{
-                    display: 'flex',
-                    flexDirection: 'column',
-                    gap: '20px',
-                    alignItems: 'center'
-                }}>
-                    <TextField
-                        autoFocus
-                        variant="outlined"
-                        id="exam_code"
-                        label="Exam Code"
-                        type="text"
-                        fullWidth
-                        required
-                        value={exam_code}
-                        onChange={(e) => setExamCode(e.target.value)}
-                        placeholder="e.g., ABC123"
-                        InputProps={{ 
-                            disableUnderline: true,
-                            className: 'browser-default'
-                        }}
-                        sx={textFieldStyles}
-                    />                    
-                    <div style={{
-                        display: 'flex',
-                        flexDirection: 'row',
-                        gap: '20px',
-                        justifyContent: 'center',
-                        alignItems: 'center',
-                        flexWrap: 'wrap'
-                    }}>
-                        <button
-                            className="student-button-pseudo"
-                            onClick={checkExamCode}
-                            style={{
-                                padding: '15px 30px',
-                                background: 'linear-gradient(45deg, #000000, #2d2d2d)',
-                                border: 'none',
-                                borderRadius: '12px',
-                                color: 'white',
-                                fontSize: '16px',
-                                fontWeight: '600',
-                                cursor: 'pointer',
-                                transition: 'all 0.3s ease',
-                                textTransform: 'uppercase',
-                                letterSpacing: '1px',
-                                minWidth: '200px',
-                                position: 'relative',
-                                overflow: 'hidden'
-                            }}
-                        >
-                            Start Exam
-                        </button>
-                    </div>
-                    
-                    {error && (
-                        <div style={{
-                            padding: '12px 20px',
-                            borderRadius: '8px',
-                            backgroundColor: error === "Starting exam" ? 'rgba(76, 175, 80, 0.1)' : 'rgba(244, 67, 54, 0.1)',
-                            border: `1px solid ${error === "Starting exam" ? 'rgba(76, 175, 80, 0.3)' : 'rgba(244, 67, 54, 0.3)'}`,
-                            color: error === "Starting exam" ? '#4CAF50' : '#f44336',
-                            fontSize: '14px',
-                            fontWeight: '500',
-                            textAlign: 'center',
-                            marginTop: '10px'
-                        }}>
-                            {error}
-                        </div>
-                    )}
-                </div>
-            </div>
+          />
         </div>
-    );
+        {/* Logout Button */}
+        <div style={{ position: 'absolute', right: 24, top: 24 }}>
+          <button
+            onClick={() => { dispatch(logoutUser()); navigate('/login'); }}
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 8,
+              background: '#ef4444',
+              color: '#ffffff',
+              border: 'none',
+              borderRadius: 8,
+              padding: '10px 14px',
+              fontWeight: 600,
+              cursor: 'pointer',
+              boxShadow: '0 4px 10px rgba(239,68,68,0.25)',
+              transition: 'all 0.15s',
+            }}
+            onMouseEnter={(e) => { e.currentTarget.style.filter = 'brightness(1.05)'; }}
+            onMouseLeave={(e) => { e.currentTarget.style.filter = 'none'; }}
+            aria-label="Logout"
+          >
+            <LogoutRoundedIcon fontSize="small" />
+            Logout
+          </button>
+        </div>
+        {/* Header */}
+        <div style={{ textAlign: "center", marginBottom: 40 }}>
+          <h1 style={{ 
+            margin: 0, 
+            fontSize: 32, 
+            fontWeight: 600,
+            color: "#111827",
+            letterSpacing: "-0.5px"
+          }}>
+            Welcome to Your Exam
+          </h1>
+          <p style={{ 
+            marginTop: 8, 
+            color: "#6b7280",
+            fontSize: 15
+          }}>
+            Enter your exam code below to begin your proctored assessment
+          </p>
+        </div>
+
+        {/* Main Grid */}
+        <div
+          style={{
+            display: "grid",
+            // Make right column wider than left
+            gridTemplateColumns: "0.8fr 2fr",
+            gap: 24,
+            alignItems: "start",
+          }}
+        >
+          {/* Left Column - Exam Code Entry */}
+          <div style={{
+            background: "#ffffff",
+            borderRadius: 16,
+            padding: 32,
+            boxShadow: "0 1px 3px rgba(0,0,0,0.1)",
+            border: "1px solid #e5e7eb"
+          }}>
+            <h2 style={{ 
+              margin: "0 0 8px 0", 
+              fontSize: 18, 
+              fontWeight: 600,
+              color: "#111827"
+            }}>
+              Enter Exam Code
+            </h2>
+            <p style={{ 
+              margin: "0 0 24px 0", 
+              color: "#6b7280", 
+              fontSize: 14,
+              lineHeight: 1.5
+            }}>
+              You should have received this code from your examiner
+            </p>
+
+            <TextField
+              autoFocus
+              variant="outlined"
+              id="exam_code"
+              type="text"
+              fullWidth
+              required
+              value={exam_code}
+              onChange={(e) => setExamCode(e.target.value)}
+              placeholder="e.g., ABC123"
+              InputProps={{ disableUnderline: true, className: "browser-default" }}
+              sx={textFieldStyles}
+            />
+
+            <button
+              onClick={checkExamCode}
+              style={{
+                marginTop: 16,
+                width: "100%",
+                padding: "14px 24px",
+                borderRadius: 8,
+                border: "none",
+                color: "white",
+                fontWeight: 600,
+                fontSize: 15,
+                cursor: "pointer",
+                background: "linear-gradient(135deg, #7c3aed 0%, #a855f7 100%)",
+                boxShadow: "0 4px 12px rgba(124,58,237,0.3)",
+                transition: "all 0.2s",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                gap: 8
+              }}
+              onMouseOver={(e) => {
+                e.currentTarget.style.transform = "translateY(-1px)";
+                e.currentTarget.style.boxShadow = "0 6px 16px rgba(124,58,237,0.4)";
+              }}
+              onMouseOut={(e) => {
+                e.currentTarget.style.transform = "translateY(0)";
+                e.currentTarget.style.boxShadow = "0 4px 12px rgba(124,58,237,0.3)";
+              }}
+            >
+              Start Exam
+              <span style={{ fontSize: 18 }}>→</span>
+            </button>
+
+            {error && (
+              <div
+                style={{
+                  marginTop: 16,
+                  padding: "12px 16px",
+                  borderRadius: 8,
+                  backgroundColor:
+                    error === "Starting exam" ? "#f0fdf4" : "#fef2f2",
+                  border: `1px solid ${
+                    error === "Starting exam" ? "#bbf7d0" : "#fecaca"
+                  }`,
+                  color: error === "Starting exam" ? "#166534" : "#991b1b",
+                  fontSize: 14,
+                  fontWeight: 500,
+                  textAlign: "center",
+                }}
+              >
+                {error}
+              </div>
+            )}
+
+            {/* Checklist */}
+            <div style={{ marginTop: 32 }}>
+              <h3 style={{ 
+                margin: "0 0 16px 0", 
+                fontSize: 15, 
+                fontWeight: 600,
+                color: "#111827"
+              }}>
+                Before you begin:
+              </h3>
+              <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+                {[
+                  "Ensure you're in a quiet, well-lit room",
+                  "Check your camera and microphone work",
+                  "Close all other tabs and applications",
+                  "Have a valid ID ready for verification"
+                ].map((item, idx) => (
+                  <div key={idx} style={{ display: "flex", alignItems: "flex-start", gap: 10 }}>
+                    <div style={{ color: "#10b981", flexShrink: 0, marginTop: 2 }}>
+                      <CheckIcon />
+                    </div>
+                    <span style={{ color: "#374151", fontSize: 14, lineHeight: 1.6 }}>
+                      {item}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          {/* Right Column - Information Cards */}
+          <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+            {/* Camera Monitoring */}
+            <div style={{
+              background: "#ede9fe",
+              borderRadius: 12,
+              padding: 20,
+              border: "1px solid #ddd6fe"
+            }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 8 }}>
+                <div style={{
+                  width: 40,
+                  height: 40,
+                  borderRadius: 8,
+                  background: "#7c3aed",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  color: "#fff"
+                }}>
+                  <CameraIcon />
+                </div>
+                <h3 style={{ margin: 0, fontSize: 16, fontWeight: 600, color: "#111827" }}>
+                  Camera Monitoring
+                </h3>
+              </div>
+              <p style={{ margin: 0, color: "#4b5563", fontSize: 14, lineHeight: 1.6 }}>
+                Your camera will be active throughout the exam to ensure exam integrity. Make sure your face is clearly visible at all times.
+              </p>
+            </div>
+
+            {/* Screen Activity */}
+            <div style={{
+              background: "#fce7f3",
+              borderRadius: 12,
+              padding: 20,
+              border: "1px solid #fbcfe8"
+            }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 8 }}>
+                <div style={{
+                  width: 40,
+                  height: 40,
+                  borderRadius: 8,
+                  background: "#ec4899",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  color: "#fff"
+                }}>
+                  <MonitorIcon />
+                </div>
+                <h3 style={{ margin: 0, fontSize: 16, fontWeight: 600, color: "#111827" }}>
+                  Screen Activity
+                </h3>
+              </div>
+              <p style={{ margin: 0, color: "#4b5563", fontSize: 14, lineHeight: 1.6 }}>
+                Tab switching and suspicious keyboard activity will be logged. Stay focused on your exam tab only.
+              </p>
+            </div>
+
+            {/* AI Proctoring */}
+            <div style={{
+              background: "#d1fae5",
+              borderRadius: 12,
+              padding: 20,
+              border: "1px solid #a7f3d0"
+            }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 8 }}>
+                <div style={{
+                  width: 40,
+                  height: 40,
+                  borderRadius: 8,
+                  background: "#10b981",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  color: "#fff"
+                }}>
+                  <ShieldIcon />
+                </div>
+                <h3 style={{ margin: 0, fontSize: 16, fontWeight: 600, color: "#111827" }}>
+                  AI Proctoring
+                </h3>
+              </div>
+              <p style={{ margin: 0, color: "#4b5563", fontSize: 14, lineHeight: 1.6 }}>
+                Our system detects multiple faces, mobile phones, and other prohibited items. Keep your exam space clear.
+              </p>
+            </div>
+
+            {/* Important Warning */}
+            <div style={{
+              background: "#fef3c7",
+              borderRadius: 12,
+              padding: 20,
+              border: "1px solid #fde68a"
+            }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 8 }}>
+                <div style={{
+                  width: 40,
+                  height: 40,
+                  borderRadius: 8,
+                  background: "#f59e0b",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  color: "#fff"
+                }}>
+                  <AlertIcon />
+                </div>
+                <h3 style={{ margin: 0, fontSize: 16, fontWeight: 600, color: "#111827" }}>
+                  Important:
+                </h3>
+              </div>
+              <p style={{ margin: 0, color: "#78350f", fontSize: 14, lineHeight: 1.6 }}>
+                Any violations detected during the exam will be flagged and may affect your results. Please maintain exam integrity throughout the session.
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
 };
 
 export default CandidateDashboard;
