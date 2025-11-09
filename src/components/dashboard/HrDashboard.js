@@ -28,7 +28,7 @@ const HrDashboard = () => {
   const [name, setName] = useState("");
   const [exam_link, setExamLink] = useState("");
   const [date_time_start, setDateTimeStart] = useState(null);
-  const [duration, setDuration] = useState(0);
+  const [duration, setDuration] = useState('');
   const [student_email, setStudentEmail] = useState("");
   const [errorText, setErrorText] = useState("");
   const [loading, setLoading] = useState(false);
@@ -139,7 +139,6 @@ const HrDashboard = () => {
       color: '#b91c1c',
       backgroundColor: '#fee2e2'
     },
-    // Dialog styles with a cleaner, professional look
     dialogPaper: {
       background: '#ffffff',
       backdropFilter: 'blur(12px)',
@@ -331,7 +330,6 @@ const HrDashboard = () => {
     }
   };
 
-  // Keep all your existing useEffect hooks and functions...
   useEffect(() => {
     const style = document.createElement('style');
     style.textContent = `
@@ -443,8 +441,8 @@ const HrDashboard = () => {
       setErrorText("Exam Link must be a valid url");
       return;
     }
-    if (duration === 0) {
-      setErrorText("Duration cannot be 0");
+    if (!duration || Number(duration) === 0) {
+      setErrorText("Duration must be a positive number");
       return;
     }
     if (student_email === "") {
@@ -456,8 +454,11 @@ const HrDashboard = () => {
       setErrorText("Please enter a valid email address");
       return;
     }
-    const current_date_time = new Date();
-    if (date_time_start < current_date_time) {
+    if (!date_time_start) {
+      setErrorText("Please select a date and time");
+      return;
+    }
+    if (date_time_start.isBefore(dayjs())) {
       setErrorText("Please select a date and time of the future");
       return;
     }
@@ -469,8 +470,8 @@ const HrDashboard = () => {
       const response = await API.post(`/api/exams/createExam`, {
         name,
         exam_link,
-        date_time_start,
-        duration,
+        date_time_start: date_time_start ? date_time_start.toDate() : null,
+        duration: Number(duration),
         exam_code: generatedCode,
         prof_email,
         student_email,
@@ -504,7 +505,6 @@ const HrDashboard = () => {
   const attendedCount = codes.filter(c => c.expired && c.has_candidate_attended).length;
   const notAttendedCount = codes.filter(c => c.expired && !c.has_candidate_attended).length;
 
-  // Calculate percentages for attended and not attended
   const attendedPercentage = totalCount > 0 ? ((attendedCount / totalCount) * 100).toFixed(1) : 0;
   const notAttendedPercentage = totalCount > 0 ? ((notAttendedCount / totalCount) * 100).toFixed(1) : 0;
   const upcomingToday = codes.filter(c => dayjs(c.date_time_start).isSame(dayjs(), 'day') && !c.expired).length;
@@ -702,16 +702,18 @@ const HrDashboard = () => {
               Interview Date & Time *
             </label>
             <DatePicker
+              className="custom-datepicker"
               format="YYYY-MM-DD HH:mm:ss"
               disabledDate={disabledDate}
               disabledTime={disabledDateTime}
+              popupClassName="custom-datepicker-popup"
               showTime={{ 
                 defaultOpenValue: dayjs('09:00', 'HH:mm'),
                 format: 'HH:mm'
               }}
-              value={date_time_start ? dayjs(date_time_start) : null}
+              value={date_time_start}
               onChange={(date) => {
-                setDateTimeStart(date ? date.toDate() : null);
+                setDateTimeStart(date || null);
               }}
               onFocus={() => setDatePickerFocused(true)}
               onBlur={() => {

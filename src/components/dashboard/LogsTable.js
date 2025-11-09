@@ -414,15 +414,18 @@ export const LogsTable = ({codes, codesLoading, codesError, onCreateExam}) => {
             border: '1px solid #e5e7eb'
           }}>
             <DatePicker
-              placeholder="dd-mm-yyyy"
+              className="custom-datepicker"
+              placeholder="Select a date"
               format="DD-MM-YYYY"
               value={dateFilter ? dayjs(dateFilter, 'DD-MM-YYYY') : null}
               onChange={(date) => setDateFilter(date ? date.format('DD-MM-YYYY') : '')}
+              popupClassName="custom-datepicker-popup"
               style={{
                 minWidth: '160px',
                 height: '32px',
                 background: 'transparent',
-                border: 'none'
+                border: 'none',
+                boxShadow: 'none',
               }}
               popupStyle={{ zIndex: 99999 }}
             />
