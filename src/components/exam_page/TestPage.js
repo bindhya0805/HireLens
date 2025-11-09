@@ -28,7 +28,55 @@ const TestPage = () => {
   const [examStarted, setExamStarted] = useState(false);
   const fullscreenRetryCount = useRef(0);
   const autoFullscreenAttempted = useRef(false);
- 
+
+  const requestFullscreen = useCallback(async () => {
+    const el = document.documentElement;
+    try {
+      if (el.requestFullscreen) {
+        await el.requestFullscreen({ navigationUI: 'hide' });
+      } else if (el.webkitRequestFullscreen) {
+        el.webkitRequestFullscreen();
+      } else if (el.msRequestFullscreen) {
+        el.msRequestFullscreen();
+      } else if (el.mozRequestFullScreen) {
+        el.mozRequestFullScreen();
+      }
+      setFullscreenPrompt(false);
+      fullscreenRetryCount.current = 0;
+      console.log('Fullscreen activated successfully');
+    } catch (err) {
+      console.error('Fullscreen request failed:', err);
+      fullscreenRetryCount.current += 1;
+
+      const isEdge = navigator.userAgent.includes('Edg');
+      const message = isEdge
+        ? 'Edge browser detected. Please click "Enter Fullscreen" to continue. You may need to allow fullscreen permissions.'
+        : 'Fullscreen is required for the exam. Please click the button to enable fullscreen mode.';
+
+      if (fullscreenRetryCount.current <= 3) {
+        setTimeout(() => {
+          swal({
+            title: 'Fullscreen Required',
+            text: message,
+            icon: 'warning',
+            button: {
+              text: 'Try Again',
+              value: true,
+            },
+            closeOnClickOutside: false,
+            closeOnEsc: false,
+          }).then((willTry) => {
+            if (willTry) {
+              setTimeout(() => requestFullscreen(), 500);
+            }
+          });
+        }, 1000);
+      } else {
+        setFullscreenPrompt(true);
+      }
+    }
+  }, []);
+
   const update_mobile_phone_found = () => {
     setMobilePhoneFound(true);
   }
@@ -120,11 +168,15 @@ const TestPage = () => {
  
   const handleVisibilityChange = useCallback(() => {
     if (!examStarted) return;
-   
-    if (document.visibilityState === 'hidden') {
+    const isHidden = document.visibilityState === 'hidden';
+    const lostFocus = !document.hasFocus();
+
+    if (isHidden || lostFocus) {
       if (visibilityTimeoutRef.current) clearTimeout(visibilityTimeoutRef.current);
       visibilityTimeoutRef.current = setTimeout(() => {
-        if (document.visibilityState === 'hidden' && !document.hasFocus()) {
+        const hiddenNow = document.visibilityState === 'hidden';
+        const lostFocusNow = !document.hasFocus();
+        if (hiddenNow || lostFocusNow) {
           const now = Date.now();
           if (now - lastTabSwitchRef.current > 1500) {
             lastTabSwitchRef.current = now;
@@ -138,8 +190,29 @@ const TestPage = () => {
         clearTimeout(visibilityTimeoutRef.current);
         visibilityTimeoutRef.current = null;
       }
+      const isFullscreen = !!(
+        document.fullscreenElement ||
+        document.webkitFullscreenElement ||
+        document.mozFullScreenElement ||
+        document.msFullscreenElement
+      );
+      if (!isFullscreen && examActiveRef.current && userInteracted) {
+        swal({
+          title: 'Fullscreen Required',
+          text: 'Fullscreen mode is required during the exam. Click OK to re-enable fullscreen.',
+          icon: 'warning',
+          button: {
+            text: 'Re-enable Fullscreen',
+            value: true,
+          },
+          closeOnClickOutside: false,
+          closeOnEsc: false,
+        }).then(() => {
+          requestFullscreen();
+        });
+      }
     }
-  }, [examStarted]);
+  }, [examStarted, requestFullscreen, userInteracted]);
  
   const handleContextMenu = useCallback((event) => {
     if (!examStarted) return;
@@ -150,9 +223,38 @@ const TestPage = () => {
  
   const handleKeyPress = useCallback((event) => {
     if (!examStarted) return;
-   
+    if (event.key === 'Escape' || event.key === 'F11') {
+      event.preventDefault();
+      if (event.stopImmediatePropagation) event.stopImmediatePropagation();
+    }
+    const isFullscreen = !!(
+      document.fullscreenElement ||
+      document.webkitFullscreenElement ||
+      document.mozFullScreenElement ||
+      document.msFullscreenElement
+    );
+
+    if (!isFullscreen && examActiveRef.current && userInteracted) {
+      event.preventDefault();
+      swal({
+        title: 'Fullscreen Required',
+        text: 'Fullscreen mode is required during the exam. Click OK to re-enable fullscreen.',
+        icon: 'warning',
+        button: {
+          text: 'Re-enable Fullscreen',
+          value: true,
+        },
+        closeOnClickOutside: false,
+        closeOnEsc: false,
+      }).then(() => {
+        requestFullscreen();
+      });
+      return;
+    }
+
     if (event.ctrlKey || event.altKey || event.key === 'F11' || event.key === 'Escape') {
       event.preventDefault();
+      if (event.stopImmediatePropagation) event.stopImmediatePropagation();
       setKeyPressCount(prev => prev + 1);
       if (event.key === 'F11' || event.key === 'Escape') {
         swal("Fullscreen Enforced", "Use 'Exit Exam' to leave fullscreen.", "error");
@@ -160,67 +262,32 @@ const TestPage = () => {
         swal("Prohibited Key Press", "Action has been Recorded", "error");
       }
     }
+  }, [examStarted, userInteracted, requestFullscreen]);
+
+  const handleBeforeUnload = useCallback((event) => {
+    if (!examStarted) return;
+    event.preventDefault();
+    event.returnValue = '';
+    return '';
   }, [examStarted]);
  
   useEffect(() => {
     document.addEventListener('visibilitychange', handleVisibilityChange, false);
+    window.addEventListener('blur', handleVisibilityChange, false);
+    window.addEventListener('focus', handleVisibilityChange, false);
     document.addEventListener('contextmenu', handleContextMenu, false);
-    document.addEventListener('keydown', handleKeyPress, false);
+    window.addEventListener('keydown', handleKeyPress, true);
+    window.addEventListener('beforeunload', handleBeforeUnload, false);
     return () => {
       document.removeEventListener('visibilitychange', handleVisibilityChange, false);
+      window.removeEventListener('blur', handleVisibilityChange, false);
+      window.removeEventListener('focus', handleVisibilityChange, false);
       document.removeEventListener('contextmenu', handleContextMenu, false);
-      document.removeEventListener('keydown', handleKeyPress, false);
+      window.removeEventListener('keydown', handleKeyPress, true);
+      window.removeEventListener('beforeunload', handleBeforeUnload, false);
     };
-  }, [handleVisibilityChange, handleContextMenu, handleKeyPress]);
- 
-  const requestFullscreen = useCallback(async () => {
-    const el = document.documentElement;
-    try {
-      if (el.requestFullscreen) {
-        await el.requestFullscreen({ navigationUI: 'hide' });
-      } else if (el.webkitRequestFullscreen) {
-        el.webkitRequestFullscreen();
-      } else if (el.msRequestFullscreen) {
-        el.msRequestFullscreen();
-      } else if (el.mozRequestFullScreen) {
-        el.mozRequestFullScreen();
-      }
-      setFullscreenPrompt(false);
-      fullscreenRetryCount.current = 0;
-      console.log('Fullscreen activated successfully');
-    } catch (err) {
-      console.error('Fullscreen request failed:', err);
-      fullscreenRetryCount.current += 1;
-     
-      const isEdge = navigator.userAgent.includes('Edg');
-      const message = isEdge
-        ? 'Edge browser detected. Please click "Enter Fullscreen" to continue. You may need to allow fullscreen permissions.'
-        : 'Fullscreen is required for the exam. Please click the button to enable fullscreen mode.';
-     
-      if (fullscreenRetryCount.current <= 3) {
-        setTimeout(() => {
-          swal({
-            title: 'Fullscreen Required',
-            text: message,
-            icon: 'warning',
-            button: {
-              text: "Try Again",
-              value: true,
-            },
-            closeOnClickOutside: false,
-            closeOnEsc: false,
-          }).then((willTry) => {
-            if (willTry) {
-              setTimeout(() => requestFullscreen(), 500);
-            }
-          });
-        }, 1000);
-      } else {
-        setFullscreenPrompt(true);
-      }
-    }
-  }, []);
- 
+  }, [handleVisibilityChange, handleContextMenu, handleKeyPress, handleBeforeUnload]);
+
   const handleUserInteraction = useCallback(() => {
     setUserInteracted(true);
     requestFullscreen();
@@ -674,6 +741,8 @@ const TestPage = () => {
                     onSpeechChange={setBackgroundSpeech}
                     alertOnBackgroundSpeech={true}
                     sensitivity={0.11}
+                    active={userInteracted}
+                    resumeOnInteracted={userInteracted}
                   />
                 </div>
               </div>

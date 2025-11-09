@@ -14,6 +14,8 @@ const VoiceDetection = ({
   zcrMax = 0.25,
   ambientNoiseThreshold = 0.01,
   continuousNoiseFrames = 15,
+  active = false,
+  resumeOnInteracted = false,
 }) => {
   const [speaking, setSpeaking] = useState(false);
   const [hasBackgroundNoise, setHasBackgroundNoise] = useState(false);
@@ -38,6 +40,7 @@ const VoiceDetection = ({
   useEffect(() => {
     let cancelled = false;
     const start = async () => {
+      if (!active) return;
       try {
         const stream = await navigator.mediaDevices.getUserMedia({
           audio: {
@@ -52,6 +55,8 @@ const VoiceDetection = ({
 
         const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
         audioCtxRef.current = audioCtx;
+        // Some browsers start AudioContext in 'suspended' until user gesture
+        try { await audioCtx.resume(); } catch (_) {}
         const source = audioCtx.createMediaStreamSource(stream);
 
         const compressor = audioCtx.createDynamicsCompressor();
@@ -248,17 +253,23 @@ const VoiceDetection = ({
       }
     };
 
-    start();
+    if (active) start();
 
     return () => {
       cancelled = true;
       if (rafRef.current) cancelAnimationFrame(rafRef.current);
       rafRef.current = null;
       try {
-        if (audioCtxRef.current) audioCtxRef.current.close();
+        const ctx = audioCtxRef.current;
+        if (ctx && ctx.state !== 'closed') {
+          ctx.close().catch(() => {});
+        }
       } catch (_) {}
+      audioCtxRef.current = null;
       if (streamRef.current) {
-        streamRef.current.getTracks().forEach(t => t.stop());
+        try {
+          streamRef.current.getTracks().forEach(t => t.stop());
+        } catch (_) {}
         streamRef.current = null;
       }
       if (alertOpenRef.current) {
@@ -269,7 +280,14 @@ const VoiceDetection = ({
       }
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [active]);
+
+  // Try to resume audio context explicitly on user interaction
+  useEffect(() => {
+    if (resumeOnInteracted && audioCtxRef.current && audioCtxRef.current.state === 'suspended') {
+      audioCtxRef.current.resume().catch(() => {});
+    }
+  }, [resumeOnInteracted]);
 
   return null;
 };
