@@ -1,12 +1,14 @@
 import { useState, useEffect } from "react";
 import TextField from "@mui/material/TextField";
+import M from "materialize-css";
 import { useNavigate } from "react-router-dom";
 import moment from "moment";
 import API from "../../actions/axios";
+import { Box, Typography } from "@mui/material";
 
 const CandidateDashboard = ({ name, student_email }) => {
   const [exam_code, setExamCode] = useState("");
-  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -53,42 +55,46 @@ const CandidateDashboard = ({ name, student_email }) => {
     }
   };
 
-  const checkExamCode = () => {
-    API.get(`/api/exams/examByCode?exam_code=${exam_code}`)
-      .then(function (response) {
+  const checkExamCode = async () => {
+    setLoading(true);
+    try{
+      const response = await API.get(`/api/exams/examByCode?exam_code=${exam_code}`);
+      if (response.status === 200) {
         let date_string = response.data.date_time_start;
         const exam_date_time_start = new Date(date_string);
-        const exam_date_time_end = moment(exam_date_time_start)
-          .add(response.data.duration, "m")
-          .toDate();
+        const exam_date_time_end = moment(exam_date_time_start).add(response.data.duration, 'm').toDate();
         const curr_date_time = new Date();
 
-        if (curr_date_time >= exam_date_time_start && curr_date_time < exam_date_time_end) {
-          const diff = Math.abs(exam_date_time_end - curr_date_time);
-          const diff_mins = Math.floor(diff / 1000 / 60);
-          const diff_secs = Math.floor(diff / 1000) % 60;
-          setError("Starting exam");
-          let data = {
+        if(curr_date_time >= exam_date_time_start && curr_date_time < exam_date_time_end){
+          var diff = Math.abs(exam_date_time_end - curr_date_time);
+          var diff_mins = Math.floor((diff/1000)/60);
+          var diff_secs = Math.floor(diff/1000)%60;
+          console.log(diff, diff_mins, diff_secs);
+          M.toast({ html: 'Starting exam', classes: 'rounded cyan darken-2', displayLength: 2500 });
+          let data={
             exam_code: exam_code,
             student_name: name,
             student_email: student_email,
             exam_link: response.data.exam_link,
             prof_email: response.data.prof_email,
             mins_left: diff_mins,
-            secs_left: diff_secs
+            secs_left: diff_secs,
           };
-          navigate("/pre-verify", { state: data });
-        } else if (curr_date_time >= exam_date_time_end) {
-          setError("Exam has already ended");
-        } else {
-          setError("Exam has not started now");
+          navigate('/pre-verify', { state: data });
         }
-      })
-      .catch(function (error) {
-        console.log(error);
-        setError("Exam code is invalid");
-      });
-  };
+        else if(curr_date_time >= exam_date_time_end){
+          M.toast({ html: 'Exam has already ended', classes: 'rounded red darken-2', displayLength: 3500 });
+        }
+        else {
+          M.toast({ html: 'Exam has not started now', classes: 'rounded red darken-2', displayLength: 3500 });
+        }
+      }
+    } catch {
+      M.toast({ html: 'Exam code is invalid', classes: 'rounded red darken-2', displayLength: 3500 });
+    } finally {
+      setLoading(false);
+    }
+  }
 
   // Icon components (simple SVG)
   const CameraIcon = () => (
@@ -133,7 +139,7 @@ const CandidateDashboard = ({ name, student_email }) => {
       style={{
         minHeight: "100vh",
         background: "#f9fafb",
-        padding: "90px 40px 24px",
+        padding: "75px 40px 24px 0px",
         boxSizing: "border-box",
         display: "flex",
         flexDirection: "column",
@@ -143,30 +149,34 @@ const CandidateDashboard = ({ name, student_email }) => {
     >
       <div>
         {/* Header */}
-        <div style={{ textAlign: "center", marginBottom: 40 }}>
-          <h1 style={{ 
-            margin: 0, 
-            fontSize: 32, 
-            fontWeight: 600,
-            color: "#111827",
-            letterSpacing: "-0.5px"
-          }}>
+        <Box sx={{ textAlign: "center", marginBottom: '32px' }}>
+          <Typography
+            sx={{
+              fontSize: '32px',
+              fontWeight: '700',
+              color: '#0f172a',
+              margin: '0 0 8px 0',
+              fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif'
+            }}
+          >
             Welcome to Your Exam
-          </h1>
-          <p style={{ 
-            marginTop: 8, 
-            color: "#6b7280",
-            fontSize: 15
-          }}>
+          </Typography>
+          <Typography
+            sx={{
+              fontSize: '16px',
+              color: '#475569',
+              margin: 0,
+              fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif'
+            }}
+          >
             Enter your exam code below to begin your proctored assessment
-          </p>
-        </div>
+          </Typography>
+        </Box>
 
         {/* Main Grid */}
         <div
           style={{
             display: "grid",
-            // Make right column wider than left
             gridTemplateColumns: "0.8fr 2fr",
             gap: 24,
             alignItems: "start",
@@ -240,30 +250,19 @@ const CandidateDashboard = ({ name, student_email }) => {
                 e.currentTarget.style.boxShadow = "0 4px 12px rgba(124,58,237,0.3)";
               }}
             >
-              Start Exam
-              <span style={{ fontSize: 18 }}>→</span>
+              {loading ? (
+                <span style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>
+                  <img
+                    src="/icons/loading-circle.svg"
+                    alt="Loading"
+                    style={{ width: 20, height: 20, marginRight: 8 }}
+                  />
+                    Checking...
+                  </span>
+              ) : (
+                'Start Exam →'
+              )}
             </button>
-
-            {error && (
-              <div
-                style={{
-                  marginTop: 16,
-                  padding: "12px 16px",
-                  borderRadius: 8,
-                  backgroundColor:
-                    error === "Starting exam" ? "#f0fdf4" : "#fef2f2",
-                  border: `1px solid ${
-                    error === "Starting exam" ? "#bbf7d0" : "#fecaca"
-                  }`,
-                  color: error === "Starting exam" ? "#166534" : "#991b1b",
-                  fontSize: 14,
-                  fontWeight: 500,
-                  textAlign: "center",
-                }}
-              >
-                {error}
-              </div>
-            )}
 
             {/* Checklist */}
             <div style={{ marginTop: 32 }}>

@@ -7,6 +7,7 @@ import swal from 'sweetalert';
 import * as cocoSsd from '@tensorflow-models/coco-ssd';
 import '@tensorflow/tfjs';
 import * as faceapi from '@vladmandic/face-api';
+import { Typography } from '@mui/material';
  
 const PreVerify = () => {
   const navigate = useNavigate();
@@ -442,14 +443,35 @@ const PreVerify = () => {
     <div style={{
       background: '#f7f9fc',
       minHeight: '100vh',
-      padding: '90px 140px 24px',
+      padding: '75px 24px 0px 24px',
       display: 'grid',
       gridTemplateColumns: '1fr 360px',
-      gap: '24px'
+      gap: '24px',
+      maxWidth: '1200px',
+      margin: '0 auto',
     }}>
-      <div style={{ gridColumn: '1 / -1', textAlign: 'center', marginBottom: '8px' }}>
-        <h2 style={{ margin: 0, fontSize: '1.25rem', fontWeight: 700 }}>Camera Verification</h2>
-        <p style={{ margin: '6px 0 0 0', color: '#6b7280' }}>Complete system checks and verify your identity to begin</p>
+      <div style={{ gridColumn: '1 / -1', textAlign: 'center' }}>
+        <Typography
+          sx={{
+            fontSize: '32px',
+            fontWeight: '700',
+            color: '#0f172a',
+            margin: '0 0 8px 0',
+            fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif'
+          }}
+        >
+          Camera Verification
+        </Typography>
+        <Typography
+          sx={{
+            fontSize: '16px',
+            color: '#475569',
+            margin: 0,
+            fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif'
+          }}
+        >
+          Complete system checks and verify your identity to begin
+        </Typography>
         {cameraError && (
           <div style={{ color: '#ff4757', marginTop: '8px' }}>{cameraError}</div>
         )}

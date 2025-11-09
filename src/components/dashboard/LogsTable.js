@@ -379,7 +379,7 @@ export const LogsTable = ({codes, codesLoading, codesError, onCreateExam}) => {
             gap: '10px',
             background: '#f3f4f6',
             borderRadius: '12px',
-            padding: '10px 12px',
+            padding: '8px 10px',
             border: '1px solid #e5e7eb'
           }}>
             <SearchIcon sx={{ color: '#9aa2af' }} />

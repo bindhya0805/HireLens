@@ -515,7 +515,7 @@ const HrDashboard = () => {
         backgroundColor: '#f7f9fc',
         minHeight: '100vh',
         padding: '24px',
-        paddingTop: '90px',
+        paddingTop: '75px',
       }}
     >
       <Box
