@@ -64,7 +64,7 @@ const Register = () => {
       setCurrentSlide((prev) => (prev + 1) % slides.length);
     }, 5000);
     return () => clearInterval(interval);
-  }, []);
+  }, [slides.length]);
 
   const validateField = (name, value) => {
     let error = "";
@@ -182,12 +182,15 @@ const Register = () => {
         }}
       >
         {/* Logo */}
-        <div style={{ display: 'flex', alignItems: 'center', marginTop: '35px'}}>            
+        <div style={{ display: 'flex', alignItems: 'center', marginBottom: 130 }}>            
           <img 
             src="/hirelens.png" 
             alt="Hirelens Logo" 
             style={{
-              height: '70px',
+              position: 'absolute',
+              top: '20px',
+              left: '50px',
+              height: '90px',
               width: 'auto',
               filter: 'none',
               transition: 'all 0.3s ease'
@@ -195,7 +198,7 @@ const Register = () => {
           />
         </div>
         {/* Welcome Text */}
-        <div style={{ marginBottom: "20px", marginTop: '5px' }}>
+        <div style={{ marginBottom: "20px" }}>
           <h1
             style={{
               fontSize: "2.5rem",
@@ -534,27 +537,25 @@ const Register = () => {
               "Sign Up"
             )}
           </button>
-        </form>
-
-        {/* Login Link */}
-        <p
-          style={{
-            textAlign: "center",
-            fontSize: "0.875rem",
-            color: "#6b7280",
-            margin: 0,
-          }}
-        >
-          Already have an account?{" "}
-          <Link
-            to="/login"
-            style={{ color: "#7c3aed", textDecoration: "none", fontWeight: "600" }}
-            onMouseEnter={(e) => (e.target.style.textDecoration = "underline")}
-            onMouseLeave={(e) => (e.target.style.textDecoration = "none")}
+          <p
+            style={{
+              textAlign: "center",
+              fontSize: "0.875rem",
+              color: "#6b7280",
+              paddingTop: 1,
+            }}
           >
-            Log in
-          </Link>
-        </p>
+            Already have an account?{" "}
+            <Link
+              to="/login"
+              style={{ color: "#7c3aed", textDecoration: "none", fontWeight: "600" }}
+              onMouseEnter={(e) => (e.target.style.textDecoration = "underline")}
+              onMouseLeave={(e) => (e.target.style.textDecoration = "none")}
+            >
+              Log in
+            </Link>
+          </p>
+        </form>
       </div>
 
       {/* Right Panel - Carousel */}

@@ -1,8 +1,7 @@
 import { useState, useEffect } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import { loginUser } from "../../actions/authActions";
 import { useSelector, useDispatch } from "react-redux";
-import LogoutRoundedIcon from '@mui/icons-material/LogoutRounded';
 import VisibilityIcon from '@mui/icons-material/Visibility';
 import VisibilityOffIcon from '@mui/icons-material/VisibilityOff';
 
@@ -18,7 +17,6 @@ const Login = () => {
   });
   const [showPassword, setShowPassword] = useState(false);
   const [currentSlide, setCurrentSlide] = useState(0);
-  const [loading, setLoading] = useState(false);
 
   const slides = [
     {
@@ -46,7 +44,7 @@ const Login = () => {
       setCurrentSlide((prev) => (prev + 1) % slides.length);
     }, 5000);
     return () => clearInterval(interval);
-  }, []);
+  }, [slides.length]);
 
   const validateField = (name, value) => {
     let error = "";
@@ -139,7 +137,10 @@ const Login = () => {
             src="/hirelens.png" 
             alt="Hirelens Logo" 
             style={{
-              height: '70px',
+              position: 'absolute',
+              top: '20px',
+              left: '50px',
+              height: '90px',
               width: 'auto',
               filter: 'none',
               transition: 'all 0.3s ease'
@@ -300,7 +301,7 @@ const Login = () => {
           {/* Submit Button */}
           <button
             onClick={onSubmit}
-            disabled={loading}
+            disabled={auth.loading}
             style={{
               width: '100%',
               padding: '14px',
@@ -310,12 +311,12 @@ const Login = () => {
               backgroundColor: '#7c3aed',
               border: 'none',
               borderRadius: '8px',
-              cursor: loading ? 'not-allowed' : 'pointer',
+              cursor: auth.loading ? 'not-allowed' : 'pointer',
               transition: 'all 0.2s',
-              opacity: loading ? 0.7 : 1
+              opacity: auth.loading ? 0.7 : 1
             }}
             onMouseEnter={(e) => {
-              if (!loading) {
+              if (!auth.loading) {
                 e.target.style.backgroundColor = '#6d28d9';
                 e.target.style.transform = 'translateY(-1px)';
                 e.target.style.boxShadow = '0 4px 12px rgba(124, 58, 237, 0.3)';
@@ -327,7 +328,7 @@ const Login = () => {
               e.target.style.boxShadow = 'none';
             }}
           >
-            {loading ? (
+            {auth.loading ? (
               <span style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>
                 <svg style={{ animation: 'spin 1s linear infinite', width: 20, height: 20, marginRight: 8 }} viewBox="0 0 24 24">
                   <circle style={{ opacity: 0.25 }} cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" fill="none"/>
@@ -338,30 +339,32 @@ const Login = () => {
             ) : (
               'Login with us'
             )}
-          </button>
-        </div>
+          </button>          
 
-        {/* Register Link */}
-        <p style={{
-          textAlign: 'center',
-          fontSize: '0.875rem',
-          color: '#6b7280',
-          margin: 0
-        }}>
-          Don't have an account?{' '}
-          <a
-            href="/register"
+          {/* Register Link */}
+          <p
             style={{
-              color: '#7c3aed',
-              textDecoration: 'none',
-              fontWeight: '600'
+              textAlign: "center",
+              fontSize: "0.875rem",
+              color: "#6b7280",
+              paddingTop: 1,
             }}
-            onMouseEnter={(e) => e.target.style.textDecoration = 'underline'}
-            onMouseLeave={(e) => e.target.style.textDecoration = 'none'}
           >
-            Register
-          </a>
-        </p>
+            Don't have an account?{' '}
+            <a
+              href="/register"
+              style={{
+                color: '#7c3aed',
+                textDecoration: 'none',
+                fontWeight: '600'
+              }}
+              onMouseEnter={(e) => e.target.style.textDecoration = 'underline'}
+              onMouseLeave={(e) => e.target.style.textDecoration = 'none'}
+            >
+              Register
+            </a>
+          </p>
+        </div>
       </div>
 
       {/* Right Panel - Carousel */}

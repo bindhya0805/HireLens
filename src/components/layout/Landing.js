@@ -47,7 +47,7 @@ const Landing = () => {
     gridTemplateColumns: "1.2fr 0.8fr",
     gap: "150px",
     alignItems: "center",
-    marginTop: 50,
+    margin: '0px 60px',
   };
 
   const dividerStyle = {
@@ -130,7 +130,7 @@ const Landing = () => {
     <div style={pageContainer}>
       <main style={mainContent}>
         {/* Logo Section */}
-        <div style={{ display: 'flex', alignItems: 'center', marginBottom: 48 }}>            
+        <div style={{ display: 'flex', alignItems: 'center' }}>            
           <img 
             src="/hirelens.png" 
             alt="Hirelens Logo" 
