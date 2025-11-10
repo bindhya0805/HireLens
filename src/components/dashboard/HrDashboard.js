@@ -12,7 +12,11 @@ import API from "../../actions/axios.js";
 import { DatePicker } from 'antd';
 import dayjs from 'dayjs';
 import { LogsTable } from "./LogsTable.js";
-import { Box } from "@mui/material";
+import { Box, Typography } from "@mui/material";
+import { FiFileText } from "react-icons/fi";
+import { LuCircleCheck } from "react-icons/lu";
+import { LuUsers } from "react-icons/lu";
+import { IoWarningOutline } from "react-icons/io5";
 
 const HrDashboard = () => {
   const location = useLocation();
@@ -24,7 +28,7 @@ const HrDashboard = () => {
   const [name, setName] = useState("");
   const [exam_link, setExamLink] = useState("");
   const [date_time_start, setDateTimeStart] = useState(null);
-  const [duration, setDuration] = useState(0);
+  const [duration, setDuration] = useState('');
   const [student_email, setStudentEmail] = useState("");
   const [errorText, setErrorText] = useState("");
   const [loading, setLoading] = useState(false);
@@ -63,49 +67,91 @@ const HrDashboard = () => {
   });
 
   const styles = {
-    container: {
-      background: 'radial-gradient(1000px 500px at -200px -200px, rgba(6,182,212,0.15) 0%, rgba(6,182,212,0) 60%), radial-gradient(1000px 500px at 120% 120%, rgba(99,102,241,0.12) 0%, rgba(99,102,241,0) 60%), linear-gradient(135deg, #0b1020 0%, #0e1a2b 45%, #0a1420 100%)',
-      minHeight: '100vh',
-      padding: '20px',
-      position: 'relative',
-      boxSizing: 'border-box',
+    metricCard: {
+      backgroundColor: '#ffffff',
+      borderRadius: '16px',
+      padding: '24px',
+      border: '1px solid #e5e7eb',
       display: 'flex',
-      flexDirection: 'column',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      boxShadow: '0 1px 2px rgba(0,0,0,0.06)',
+      transition: 'box-shadow 0.2s ease, transform 0.2s ease',
+      '&:hover': {
+        boxShadow: '0 4px 12px rgba(15,23,42,0.10)',
+        transform: 'translateY(-1px)',
+        cursor: 'pointer',
+      }
+    },
+    metricLeft: {
+      display: 'flex',
+      alignItems: 'center',
+      gap: '16px'
+    },
+    metricIcon: {
+      width: '48px',
+      height: '48px',
+      borderRadius: '12px',
+      display: 'flex',
       alignItems: 'center',
       justifyContent: 'center',
-      gap: '30px',
-      paddingTop: '80px',
+      fontSize: '20px',
+      color: '#ffffff'
     },
-    card: {
-      background: 'rgba(255, 255, 255, 0.96)',
-      backdropFilter: 'blur(24px)',
-      borderRadius: '20px',
-      padding: '30px',
-      boxShadow: '0 20px 40px rgba(0, 0, 0, 0.25), 0 0 0 1px rgba(255, 255, 255, 0.12)',
-      border: '1px solid rgba(6, 182, 212, 0.12)',
-      width: '100%',
-      maxWidth: '1200px',
-      color: '#0b1020',
-      position: 'relative',
-      zIndex: 2,
-      textAlign: 'center',
+    metricContent: {
+      display: 'flex',
+      flexDirection: 'column',
+      gap: '4px'
+    },
+    metricValue: {
+      fontSize: '26px',
+      fontWeight: '700',
+      color: '#0f172a',
+      lineHeight: '1.2',
+      fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif'
+    },
+    metricLabel: {
+      fontSize: '14px',
+      color: '#64748b',
+      fontWeight: '500',
+      fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif'
+    },
+    metricBadge: {
+      fontSize: '13px',
+      fontWeight: '600',
+      padding: '4px 8px',
+      borderRadius: '8px',
+      fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif'
+    },
+    positiveChange: {
+      color: '#065f46',
+      backgroundColor: '#d1fae5'
+    },
+    neutralBadge: {
+      color: '#334155',
+      backgroundColor: '#f1f5f9'
+    },
+    percentageBadge: {
+      color: '#1e40af',
+      backgroundColor: '#e0e7ff'
+    },
+    warningBadge: {
+      color: '#b91c1c',
+      backgroundColor: '#fee2e2'
     },
     dialogPaper: {
-      background: 'rgba(255, 255, 255, 0.96)',
-      backdropFilter: 'blur(24px)',
-      border: '1px solid rgba(6, 182, 212, 0.12)',
-      borderRadius: '20px',
-      color: '#0b1020',
-      boxShadow: '0 20px 40px rgba(0, 0, 0, 0.25)',
+      background: '#ffffff',
+      backdropFilter: 'blur(12px)',
+      border: '1px solid #e5e7eb',
+      borderRadius: '16px',
+      color: '#0f172a',
+      boxShadow: '0 8px 24px rgba(15, 23, 42, 0.12)',
     },
     dialogTitle: {
-      color: '#0b1020',
-      background: 'linear-gradient(45deg, #0b1020, #0e1a2b, #06b6d4)',
-      WebkitBackgroundClip: 'text',
-      WebkitTextFillColor: 'transparent',
-      fontWeight: 800,
+      color: '#0f172a',
+      fontWeight: 700,
       fontFamily: 'Inter, system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, Noto Sans, sans-serif',
-      fontSize: '1.6rem',
+      fontSize: '1.5rem',
       textAlign: 'center',
       padding: '20px 24px 10px',
     },
@@ -118,31 +164,31 @@ const HrDashboard = () => {
       gap: '10px',
     },
     primaryButton: {
-      background: 'linear-gradient(90deg, #06b6d4, #00d4aa)',
-      color: '#0b1020',
+      background: '#2563eb',
+      color: '#ffffff',
       border: 'none',
       borderRadius: '10px',
-      padding: '10px 24px',
+      padding: '10px 20px',
       fontWeight: 700,
-      textTransform: 'uppercase',
-      letterSpacing: '0.08em',
-      transition: 'transform 0.2s ease, box-shadow 0.2s ease',
+      textTransform: 'none',
+      letterSpacing: '0.02em',
+      transition: 'transform 0.2s ease, box-shadow 0.2s ease, background 0.2s ease',
       margin: '0 6px',
-      boxShadow: '0 10px 20px rgba(0, 212, 170, 0.35)',
+      boxShadow: '0 6px 14px rgba(37, 99, 235, 0.25)',
       cursor: 'pointer',
     },
     secondaryButton: {
       background: 'transparent',
-      color: '#0b1020',
-      border: '2px solid rgba(0,0,0,0.15)',
+      color: '#0f172a',
+      border: '1px solid #d1d5db',
       borderRadius: '10px',
-      padding: '10px 24px',
+      padding: '10px 20px',
       fontWeight: 700,
-      textTransform: 'uppercase',
-      letterSpacing: '0.08em',
-      transition: 'transform 0.2s ease, box-shadow 0.2s ease',
+      textTransform: 'none',
+      letterSpacing: '0.02em',
+      transition: 'transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease',
       margin: '0 6px',
-      boxShadow: '0 8px 16px rgba(0,0,0,0.1)',
+      boxShadow: '0 2px 8px rgba(0,0,0,0.06)',
       cursor: 'pointer',
     },
     textField: {
@@ -343,7 +389,6 @@ const HrDashboard = () => {
     };
   }, []);
 
-
   useEffect(() => {
     if (location?.state?.openCreateExam) {
       setExamDialogOpen(true);
@@ -396,8 +441,8 @@ const HrDashboard = () => {
       setErrorText("Exam Link must be a valid url");
       return;
     }
-    if (duration === 0) {
-      setErrorText("Duration cannot be 0");
+    if (!duration || Number(duration) === 0) {
+      setErrorText("Duration must be a positive number");
       return;
     }
     if (student_email === "") {
@@ -409,8 +454,11 @@ const HrDashboard = () => {
       setErrorText("Please enter a valid email address");
       return;
     }
-    const current_date_time = new Date();
-    if (date_time_start < current_date_time) {
+    if (!date_time_start) {
+      setErrorText("Please select a date and time");
+      return;
+    }
+    if (date_time_start.isBefore(dayjs())) {
       setErrorText("Please select a date and time of the future");
       return;
     }
@@ -422,8 +470,8 @@ const HrDashboard = () => {
       const response = await API.post(`/api/exams/createExam`, {
         name,
         exam_link,
-        date_time_start,
-        duration,
+        date_time_start: date_time_start ? date_time_start.toDate() : null,
+        duration: Number(duration),
         exam_code: generatedCode,
         prof_email,
         student_email,
@@ -452,12 +500,133 @@ const HrDashboard = () => {
     return result;
   };
 
-  return (
-    <div style={styles.container}>
-      <div style={styles.card}>
-        <LogsTable codes={codes} codesLoading={codesLoading} codesError={codesError} fetchExamCodes={fetchExamCodes} />
-      </div>
+  const totalCount = codes.length;
+  const activeCount = codes.filter(c => !c.expired).length;
+  const attendedCount = codes.filter(c => c.expired && c.has_candidate_attended).length;
+  const notAttendedCount = codes.filter(c => c.expired && !c.has_candidate_attended).length;
 
+  const attendedPercentage = totalCount > 0 ? ((attendedCount / totalCount) * 100).toFixed(1) : 0;
+  const notAttendedPercentage = totalCount > 0 ? ((notAttendedCount / totalCount) * 100).toFixed(1) : 0;
+  const upcomingToday = codes.filter(c => dayjs(c.date_time_start).isSame(dayjs(), 'day') && !c.expired).length;
+
+  return (
+    <Box
+      sx={{
+        backgroundColor: '#f7f9fc',
+        minHeight: '100vh',
+        padding: '24px',
+        paddingTop: '75px',
+      }}
+    >
+      <Box
+        sx={{
+          maxWidth: '1200px',
+          margin: '0 auto', 
+        }}
+      >
+        <Box sx={{ marginBottom: '32px' }}>
+          <Typography
+            sx={{
+              fontSize: '32px',
+              fontWeight: '700',
+              color: '#0f172a',
+              margin: '0 0 8px 0',
+              fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif'
+            }}
+          >
+            Exam Logs Dashboard
+          </Typography>
+          <Typography
+            sx={{
+              fontSize: '16px',
+              color: '#475569',
+              margin: 0,
+              fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif'
+            }}
+          >
+            Monitor and manage all your exam assessments
+          </Typography>
+        </Box>
+
+        <Box
+          sx={{
+            display: 'grid',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))',
+            gap: '24px',
+            marginBottom: '32px',
+          }}
+        >
+          <Box sx={styles.metricCard}>
+            <div style={styles.metricLeft}>
+              <div style={{...styles.metricIcon, backgroundColor: '#6366f1'}}>
+                <FiFileText />
+              </div>
+              <div style={styles.metricContent}>
+                <div style={styles.metricValue}>{totalCount}</div>
+                <div style={styles.metricLabel}>Total Exams</div>
+              </div>
+            </div>
+            <div style={{...styles.metricBadge, ...styles.neutralBadge}}>
+              Today: {upcomingToday}
+            </div>
+          </Box>
+
+          <Box sx={styles.metricCard}>
+            <div style={styles.metricLeft}>
+              <div style={{...styles.metricIcon, backgroundColor: '#10b981'}}>
+                <LuCircleCheck />
+              </div>
+              <div style={styles.metricContent}>
+                <div style={styles.metricValue}>{activeCount}</div>
+                <div style={styles.metricLabel}>Active Exams</div>
+              </div>
+            </div>
+            <div style={{...styles.metricBadge, ...styles.neutralBadge}}>
+              {activeCount} ongoing
+            </div>
+          </Box>
+
+          <Box sx={styles.metricCard}>
+            <div style={styles.metricLeft}>
+              <div style={{...styles.metricIcon, backgroundColor: '#3b82f6'}}>
+                <LuUsers />
+              </div>
+              <div style={styles.metricContent}>
+                <div style={styles.metricValue}>{attendedCount}</div>
+                <div style={styles.metricLabel}>Attended</div>
+              </div>
+            </div>
+            <div style={{...styles.metricBadge, ...styles.percentageBadge}}>
+              {attendedPercentage}%
+            </div>
+          </Box>
+
+          <Box sx={styles.metricCard}>
+            <div style={styles.metricLeft}>
+              <div style={{...styles.metricIcon, backgroundColor: '#f97316'}}>
+                <IoWarningOutline />
+              </div>
+              <div style={styles.metricContent}>
+                <div style={styles.metricValue}>{notAttendedCount}</div>
+                <div style={styles.metricLabel}>Not Attended</div>
+              </div>
+            </div>
+            <div style={{...styles.metricBadge, ...styles.warningBadge}}>
+              {notAttendedPercentage}%
+            </div>
+          </Box>
+        </Box>
+
+        <LogsTable 
+          codes={codes} 
+          codesLoading={codesLoading} 
+          codesError={codesError} 
+          fetchExamCodes={fetchExamCodes}
+          onCreateExam={() => setExamDialogOpen(true)}
+        />
+      </Box>
+
+      {/* Keep your existing Dialog component exactly as it was */}
       <Dialog
         open={examDialogOpen}
         onClose={(_event, reason) => {
@@ -533,16 +702,18 @@ const HrDashboard = () => {
               Interview Date & Time *
             </label>
             <DatePicker
+              className="custom-datepicker"
               format="YYYY-MM-DD HH:mm:ss"
               disabledDate={disabledDate}
               disabledTime={disabledDateTime}
+              popupClassName="custom-datepicker-popup"
               showTime={{ 
                 defaultOpenValue: dayjs('09:00', 'HH:mm'),
                 format: 'HH:mm'
               }}
-              value={date_time_start ? dayjs(date_time_start) : null}
+              value={date_time_start}
               onChange={(date) => {
-                setDateTimeStart(date ? date.toDate() : null);
+                setDateTimeStart(date || null);
               }}
               onFocus={() => setDatePickerFocused(true)}
               onBlur={() => {
@@ -627,7 +798,7 @@ const HrDashboard = () => {
           </Button>
         </DialogActions>
       </Dialog>
-    </div>
+    </Box>
   );
 };
 

@@ -3,3 +3,32 @@ html{
     width: 100%;
     overflow-y: scroll;
 }
+.custom-datepicker .ant-picker-input > input::placeholder {
+  color: #9F9F9F;
+  font-size: 16px;
+  font-family: Roboto, Helvetica, Arial, sans-serif;
+}
+
+.ant-picker-cell .ant-picker-cell-inner {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  line-height: normal;
+}
+
+.ant-picker-date-panel .ant-picker-content td,
+.ant-picker-content tr > td {
+  vertical-align: middle;
+}
+
+.custom-datepicker-popup .ant-picker-content td { 
+  vertical-align: middle !important;
+}
+.custom-datepicker-popup .ant-picker-cell-inner {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 30px !important;
+  height: 30px !important;
+  line-height: normal !important;
+}

@@ -2,26 +2,46 @@ import React, { useState, useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useSelector, useDispatch } from "react-redux";
 import { registerUser } from "../../actions/authActions";
+import VisibilityIcon from '@mui/icons-material/Visibility';
+import VisibilityOffIcon from '@mui/icons-material/VisibilityOff';
 
 const Register = () => {
   const navigate = useNavigate();
   const dispatch = useDispatch();
-  const auth = useSelector(state => state.auth);
-  const errors = useSelector(state => state.errors);
-  
+  const auth = useSelector((state) => state.auth);
+  const errors = useSelector((state) => state.errors);
+
   const [formData, setFormData] = useState({
     name: "",
     email: "",
     password: "",
     password2: "",
     userType: false,
-    errors: {}
+    errors: {},
   });
 
   const [localErrors, setLocalErrors] = useState({});
-
   const [showPassword, setShowPassword] = useState(false);
   const [showPassword2, setShowPassword2] = useState(false);
+  const [currentSlide, setCurrentSlide] = useState(0);
+
+  const slides = [
+    {
+      title: "Create Your Account",
+      description:
+        "Join HireLens to access secure proctoring tools and streamlined assessments.",
+    },
+    {
+      title: "Integrity By Design",
+      description:
+        "Real-time monitoring and detailed activity logs keep your assessments fair.",
+    },
+    {
+      title: "Reliable & Secure",
+      description:
+        "Built with security in mind to ensure trustworthy interview experiences.",
+    },
+  ];
 
   useEffect(() => {
     if (auth.isAuthenticated) {
@@ -31,17 +51,23 @@ const Register = () => {
 
   useEffect(() => {
     if (errors) {
-      setFormData(prev => ({
+      setFormData((prev) => ({
         ...prev,
-        errors: errors
+        errors: errors,
       }));
       setLocalErrors({});
     }
   }, [errors]);
 
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setCurrentSlide((prev) => (prev + 1) % slides.length);
+    }, 5000);
+    return () => clearInterval(interval);
+  }, [slides.length]);
+
   const validateField = (name, value) => {
     let error = "";
-    
     switch (name) {
       case "name":
         if (!value || value.trim() === "") {
@@ -50,7 +76,6 @@ const Register = () => {
           error = "Name must be at least 2 characters long";
         }
         break;
-      
       case "email":
         if (!value || value.trim() === "") {
           error = "Email is required";
@@ -58,7 +83,6 @@ const Register = () => {
           error = "Please enter a valid email address";
         }
         break;
-      
       case "password":
         if (!value || value.trim() === "") {
           error = "Password is required";
@@ -66,7 +90,6 @@ const Register = () => {
           error = "Password must be at least 6 characters long";
         }
         break;
-      
       case "password2":
         if (!value || value.trim() === "") {
           error = "Please confirm your password";
@@ -74,252 +97,55 @@ const Register = () => {
           error = "Passwords do not match";
         }
         break;
-      
       default:
         break;
     }
-    
     return error;
   };
 
   const validateAllFields = () => {
     const newErrors = {};
-    
-    const fieldsToValidate = ['name', 'email', 'password', 'password2'];
-    
-    fieldsToValidate.forEach(field => {
+    const fieldsToValidate = ["name", "email", "password", "password2"];
+    fieldsToValidate.forEach((field) => {
       const error = validateField(field, formData[field]);
       if (error) {
         newErrors[field] = error;
       }
     });
-    
     setLocalErrors(newErrors);
     return Object.keys(newErrors).length === 0;
   };
 
-  useEffect(() => {
-    const style = document.createElement('style');
-    style.textContent = `
-      @keyframes slideInUp {
-        from {
-          opacity: 0;
-          transform: translateY(30px);
-        }
-        to {
-          opacity: 1;
-          transform: translateY(0);
-        }
-      }
-
-      /* Hide Edge's built-in password reveal button */
-      input[type="password"]::-ms-reveal {
-        display: none !important;
-      }
-
-      /* Hide Edge's built-in clear button as well */
-      input[type="text"]::-ms-clear,
-      input[type="password"]::-ms-clear {
-        display: none !important;
-      }
-      
-      .register-container-pseudo::before {
-        content: '';
-        position: absolute;
-        top: 0;
-        left: 0;
-        right: 0;
-        bottom: 0;
-        background: radial-gradient(circle at 20% 80%, #06b6d4 0%, transparent 50%),
-                    radial-gradient(circle at 80% 20%, #6366f1 0%, transparent 50%);
-        opacity: 0.12;
-        z-index: 1;
-      }
-      
-      .register-container-pseudo::after {
-        content: '';
-        position: absolute;
-        top: 0;
-        left: 0;
-        right: 0;
-        bottom: 0;
-        background-image: 
-          linear-gradient(rgba(6, 182, 212, 0.04) 1px, transparent 1px),
-          linear-gradient(90deg, rgba(99, 102, 241, 0.04) 1px, transparent 1px);
-        background-size: 50px 50px;
-        z-index: 1;
-      }
-      
-      .register-button-pseudo::before {
-        content: '';
-        position: absolute;
-        top: 0;
-        left: -100%;
-        width: 100%;
-        height: 100%;
-        background: linear-gradient(90deg, transparent, rgba(6, 182, 212, 0.35), transparent);
-        transition: left 0.5s;
-      }
-      
-      .register-button-pseudo:hover::before {
-        left: 100%;
-      }
-      
-      .register-button-pseudo:hover {
-        transform: translateY(-1px);
-        box-shadow: 0 12px 30px rgba(0, 0, 0, 0.25);
-      }
-      
-      .register-button-pseudo:active {
-        transform: translateY(0);
-      }
-      
-      .back-link-hover:hover {
-        color: #06b6d4;
-      }
-      
-      .login-link-hover:hover {
-        color: #06b6d4;
-        text-decoration: underline;
-      }
-      
-      .input-field-focus:focus {
-        border-color: #06b6d4;
-        background: #ffffff;
-        transform: translateY(-2px);
-        box-shadow: 0 8px 25px rgba(6, 182, 212, 0.25);
-      }
-
-      .password-toggle-btn {
-        background: none;
-        border: none;
-        cursor: pointer;
-        padding: 8px;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        color: #666666;
-        transition: color 0.3s ease;
-      }
-
-      .password-toggle-btn:hover {
-        color: #06b6d4;
-      }
-
-      .password-input-container {
-        position: relative;
-        display: flex;
-        align-items: center;
-      }
-
-      .password-input-field {
-        padding-right: 45px !important;
-      }
-
-      .eye-icon {
-        position: absolute;
-        right: 12px;
-        z-index: 10;
-      }
-      
-      .register-switch input[type="checkbox"]:checked + .register-lever {
-        background-color: #06b6d4;
-      }
-      
-      .register-switch input[type="checkbox"]:checked + .register-lever:after {
-        background-color: #ffffff;
-      }
-      
-      .register-lever {
-        background-color: #e9ecef;
-        border-radius: 15px;
-        height: 15px;
-        position: relative;
-        width: 36px;
-        transition: background 0.3s ease;
-        margin-left: 8px;
-        vertical-align: middle;
-        cursor: pointer;
-      }
-      
-      .register-lever:after {
-        background-color: #ffffff;
-        border-radius: 21px;
-        content: "";
-        display: inline-block;
-        height: 21px;
-        left: -3px;
-        position: absolute;
-        top: -3px;
-        transition: left 0.3s ease, background 0.3s ease;
-        width: 21px;
-        box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
-      }
-      
-      .register-switch input[type="checkbox"]:checked + .register-lever:after {
-        left: 18px;
-      }
-      
-      @media (max-width: 768px) {
-        .responsive-container {
-          padding: 10px !important;
-        }
-        
-        .responsive-card {
-          padding: 30px 20px !important;
-        }
-        
-        .responsive-title {
-          font-size: 2rem !important;
-        }
-      }
-    `;
-    document.head.appendChild(style);
-    
-    return () => {
-      if (document.head.contains(style)) {
-        document.head.removeChild(style);
-      }
-    };
-  }, []);
-
   const onChange = (e) => {
-    const { id } = e.target;
+    const { id, value } = e.target;
     setFormData({
       ...formData,
-      [e.target.id]: e.target.value
+      [id]: value,
     });
     if (localErrors[id]) {
-      setLocalErrors(prev => ({
+      setLocalErrors((prev) => ({
         ...prev,
-        [id]: ""
+        [id]: "",
       }));
     }
     if (formData.errors[id]) {
-      setFormData(prev => ({
+      setFormData((prev) => ({
         ...prev,
         errors: {
           ...prev.errors,
-          [id]: ""
-        }
+          [id]: "",
+        },
       }));
     }
   };
 
-  const togglePasswordVisibility = () => {
-    setShowPassword(!showPassword);
-  };
-
-  const togglePassword2Visibility = () => {
-    setShowPassword2(!showPassword2);
-  };
+  const togglePasswordVisibility = () => setShowPassword(!showPassword);
+  const togglePassword2Visibility = () => setShowPassword2(!showPassword2);
 
   const onSubmit = (e) => {
     e.preventDefault();
     if (auth.loading) return;
-    if (!validateAllFields()) {
-      return;
-    }
+    if (!validateAllFields()) return;
     const newUser = {
       name: formData.name,
       email: formData.email,
@@ -335,304 +161,577 @@ const Register = () => {
   };
 
   return (
-    <div 
-      className="register-container-pseudo responsive-container" 
+    <div
       style={{
-        background: 'linear-gradient(135deg, #0b1020 0%, #0e1a2b 45%, #0a1420 100%)',
-        minHeight: '100vh',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        paddingTop: '50px',
-        position: 'relative',
-        boxSizing: 'border-box'
+        display: "flex",
+        minHeight: "100vh",
+        fontFamily: "Inter, system-ui, -apple-system, sans-serif",
       }}
     >
-      <div 
-        className="register-card-pseudo responsive-card" 
+      {/* Left Panel - Form */}
+      <div
         style={{
-          background: 'rgba(255, 255, 255, 0.96)',
-          backdropFilter: 'blur(24px)',
-          borderRadius: '20px',
-          padding: '40px',
-          boxShadow: '0 20px 40px rgba(0, 0, 0, 0.25), 0 0 0 1px rgba(255, 255, 255, 0.12)',
-          border: '1px solid rgba(6, 182, 212, 0.12)',
-          width: '100%',
-          maxWidth: '500px',
-          color: '#1a1a1a',
-          position: 'relative',
-          zIndex: 2,
-          animation: 'slideInUp 0.6s ease-out'
+          flex: "1",
+          display: "flex",
+          flexDirection: "column",
+          justifyContent: "center",
+          padding: "60px 80px",
+          backgroundColor: "#ffffff",
+          maxWidth: "600px",
+          maxHeight: "700px",
         }}
       >
-        <Link 
-          to="/" 
-          className="back-link-hover" 
-          style={{
-            display: 'inline-flex',
-            alignItems: 'center',
-            color: '#9ca3af',
-            textDecoration: 'none',
-            transition: 'color 0.3s ease',
-            fontWeight: '500'
-          }}
-        >
-          <i className="material-icons" style={{marginRight: '8px'}}>keyboard_backspace</i>
-          Back to home
-        </Link>
-
-        <div style={{textAlign: 'center', marginBottom: '30px'}}>
-          <h1 
-            className="responsive-title" 
+        {/* Logo */}
+        <div style={{ display: 'flex', alignItems: 'center', marginBottom: 130 }}>            
+          <img 
+            src="/hirelens.png" 
+            alt="Hirelens Logo" 
             style={{
-              fontSize: '2.6rem',
-              fontWeight: '700',
-              marginBottom: '10px',
-              background: 'linear-gradient(45deg, #0b1020, #0e1a2b, #06b6d4)',
-              WebkitBackgroundClip: 'text',
-              WebkitTextFillColor: 'transparent',
-              backgroundClip: 'text',
-              fontFamily: 'Inter, system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, Noto Sans, sans-serif'
+              position: 'absolute',
+              top: '20px',
+              left: '50px',
+              height: '90px',
+              width: 'auto',
+              filter: 'none',
+              transition: 'all 0.3s ease'
+            }}
+          />
+        </div>
+        {/* Welcome Text */}
+        <div style={{ marginBottom: "20px" }}>
+          <h1
+            style={{
+              fontSize: "2.5rem",
+              fontWeight: "700",
+              color: "#1a1a1a",
+              marginBottom: "12px",
             }}
           >
-            Create Account
+            Sign Up
           </h1>
-          <p style={{color: '#666666', fontSize: '1rem', marginBottom: '0', fontWeight: '400'}}>
-            Already have an account? {' '}
-            <Link 
-              to="/login" 
-              className="login-link-hover" 
-              style={{
-                color: '#666666',
-                textDecoration: 'none',
-                fontWeight: '500',
-                transition: 'color 0.3s ease'
-              }}
-            >
-              Log in
-            </Link>
+          <p
+            style={{
+              fontSize: "1rem",
+              color: "#666666",
+              marginBottom: "0",
+            }}
+          >
+            Kindly fill in the fields below to get started
           </p>
         </div>
-        
-        <form style={{marginTop: '30px'}} noValidate onSubmit={onSubmit} autoComplete="off">
-          {/* Hidden input to prevent autofill */}
-          <input type="text" name="hidden" autoComplete="off" style={{display: 'none'}} />
-          
-          <div style={{position: 'relative', marginBottom: '25px'}}>
+
+        {/* Form */}
+        <form noValidate onSubmit={onSubmit} autoComplete="off" style={{ marginBottom: "30px" }}>
+          {/* Name Field */}
+          <div style={{ marginBottom: "24px" }}>
+            <label
+              style={{
+                display: "block",
+                fontSize: "0.875rem",
+                fontWeight: "500",
+                color: "#374151",
+                marginBottom: "5px",
+              }}
+            >
+              Full Name
+            </label>
             <input
               onChange={onChange}
               value={formData.name}
               id="name"
               type="text"
-              name="fakenameremembered"
               placeholder="Enter your full name"
-              className="input-field-focus"
               autoComplete="off"
               style={{
-                width: '100%',
-                paddingLeft: '15px',
-                height: '50px',
-                background: getFieldError('name') ? 'rgba(255, 71, 87, 0.05)' : '#f8f9fa',
-                border: `2px solid ${getFieldError('name') ? '#ff4757' : '#e9ecef'}`,
-                borderRadius: '12px',
-                color: '#1a1a1a',
-                fontSize: '16px',
-                transition: 'all 0.3s ease',
-                outline: 'none',
-                fontFamily: 'Roboto, sans-serif',
-                boxSizing: 'border-box'
+                width: "100%",
+                padding: "14px 16px",
+                fontSize: "1rem",
+                border: `1px solid ${getFieldError("name") ? "#ef4444" : "#e5e7eb"}`,
+                borderRadius: "8px",
+                outline: "none",
+                transition: "all 0.2s",
+                backgroundColor: getFieldError("name") ? "#fef2f2" : "#ffffff",
+                boxSizing: "border-box",
+              }}
+              onFocus={(e) => {
+                if (!getFieldError("name")) {
+                  e.target.style.borderColor = "#7c3aed";
+                  e.target.style.boxShadow = "0 0 0 3px rgba(124, 58, 237, 0.1)";
+                }
+              }}
+              onBlur={(e) => {
+                e.target.style.borderColor = getFieldError("name") ? "#ef4444" : "#e5e7eb";
+                e.target.style.boxShadow = "none";
               }}
             />
-            {getFieldError('name') && (
-              <span style={{color: '#ff4757', fontSize: '14px', marginTop: '5px', display: 'block'}}>
-                {getFieldError('name')}
+            {getFieldError("name") && (
+              <span
+                style={{
+                  display: "block",
+                  fontSize: "0.875rem",
+                  color: "#ef4444",
+                  marginTop: "6px",
+                }}
+              >
+                {getFieldError("name")}
               </span>
             )}
           </div>
 
-          <div style={{position: 'relative', marginBottom: '25px'}}>
+          {/* Email Field */}
+          <div style={{ marginBottom: "24px" }}>
+            <label
+              style={{
+                display: "block",
+                fontSize: "0.875rem",
+                fontWeight: "500",
+                color: "#374151",
+                marginBottom: "8px",
+              }}
+            >
+              Email Address
+            </label>
             <input
               onChange={onChange}
               value={formData.email}
               id="email"
               type="email"
-              name="fakeemailremembered"
               placeholder="Enter your email"
-              className="input-field-focus"
               autoComplete="off"
               style={{
-                width: '100%',
-                paddingLeft: '15px',
-                height: '50px',
-                background: getFieldError('email') ? 'rgba(255, 71, 87, 0.05)' : '#f8f9fa',
-                border: `2px solid ${getFieldError('email') ? '#ff4757' : '#e9ecef'}`,
-                borderRadius: '12px',
-                color: '#1a1a1a',
-                fontSize: '16px',
-                transition: 'all 0.3s ease',
-                outline: 'none',
-                fontFamily: 'Roboto, sans-serif',
-                boxSizing: 'border-box'
+                width: "100%",
+                padding: "14px 16px",
+                fontSize: "1rem",
+                border: `1px solid ${getFieldError("email") ? "#ef4444" : "#e5e7eb"}`,
+                borderRadius: "8px",
+                outline: "none",
+                transition: "all 0.2s",
+                backgroundColor: getFieldError("email") ? "#fef2f2" : "#ffffff",
+                boxSizing: "border-box",
+              }}
+              onFocus={(e) => {
+                if (!getFieldError("email")) {
+                  e.target.style.borderColor = "#7c3aed";
+                  e.target.style.boxShadow = "0 0 0 3px rgba(124, 58, 237, 0.1)";
+                }
+              }}
+              onBlur={(e) => {
+                e.target.style.borderColor = getFieldError("email") ? "#ef4444" : "#e5e7eb";
+                e.target.style.boxShadow = "none";
               }}
             />
-            {getFieldError('email') && (
-              <span style={{color: '#ff4757', fontSize: '14px', marginTop: '5px', display: 'block'}}>
-                {getFieldError('email')}
+            {getFieldError("email") && (
+              <span
+                style={{
+                  display: "block",
+                  fontSize: "0.875rem",
+                  color: "#ef4444",
+                  marginTop: "6px",
+                }}
+              >
+                {getFieldError("email")}
               </span>
             )}
           </div>
-          
-          <div style={{position: 'relative', marginBottom: '25px'}}>
-            <div className="password-input-container">
+
+          {/* Password Field */}
+          <div style={{ marginBottom: "24px" }}>
+            <label
+              style={{
+                display: "block",
+                fontSize: "0.875rem",
+                fontWeight: "500",
+                color: "#374151",
+                marginBottom: "8px",
+              }}
+            >
+              Password
+            </label>
+            <div style={{ position: "relative" }}>
               <input
                 onChange={onChange}
                 value={formData.password}
                 id="password"
                 type={showPassword ? "text" : "password"}
-                name="fakepasswordremembered"
                 placeholder="Enter your password"
-                className="input-field-focus password-input-field"
                 autoComplete="new-password"
                 style={{
-                  width: '100%',
-                  paddingLeft: '15px',
-                  height: '50px',
-                  background: getFieldError('password') ? 'rgba(255, 71, 87, 0.05)' : '#f8f9fa',
-                  border: `2px solid ${getFieldError('password') ? '#ff4757' : '#e9ecef'}`,
-                  borderRadius: '12px',
-                  color: '#1a1a1a',
-                  fontSize: '16px',
-                  transition: 'all 0.3s ease',
-                  outline: 'none',
-                  fontFamily: 'Roboto, sans-serif',
-                  boxSizing: 'border-box'
+                  width: "100%",
+                  padding: "14px 48px 14px 16px",
+                  fontSize: "1rem",
+                  border: `1px solid ${getFieldError("password") ? "#ef4444" : "#e5e7eb"}`,
+                  borderRadius: "8px",
+                  outline: "none",
+                  transition: "all 0.2s",
+                  backgroundColor: getFieldError("password") ? "#fef2f2" : "#ffffff",
+                  boxSizing: "border-box",
+                }}
+                onFocus={(e) => {
+                  if (!getFieldError("password")) {
+                    e.target.style.borderColor = "#7c3aed";
+                    e.target.style.boxShadow = "0 0 0 3px rgba(124, 58, 237, 0.1)";
+                  }
+                }}
+                onBlur={(e) => {
+                  e.target.style.borderColor = getFieldError("password") ? "#ef4444" : "#e5e7eb";
+                  e.target.style.boxShadow = "none";
                 }}
               />
               <button
                 type="button"
-                className="password-toggle-btn eye-icon"
                 onClick={togglePasswordVisibility}
                 style={{
-                  background: 'none',
-                  border: 'none',
-                  cursor: 'pointer',
-                  padding: '8px',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  color: '#666666',
-                  transition: 'color 0.3s ease',
-                  position: 'absolute',
-                  right: '12px',
-                  zIndex: 10
+                  position: "absolute",
+                  right: "12px",
+                  top: "50%",
+                  transform: "translateY(-50%)",
+                  background: "none",
+                  border: "none",
+                  cursor: "pointer",
+                  padding: "8px",
+                  color: "#9ca3af",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  fontSize: "1.2rem",
                 }}
               >
-                <i className="material-icons" style={{fontSize: '20px'}}>
-                  {showPassword ? 'visibility_off' : 'visibility'}
-                </i>
+                {showPassword ? <VisibilityIcon />
+                : <VisibilityOffIcon/>}
               </button>
             </div>
-            {getFieldError('password') && (
-              <span style={{color: '#ff4757', fontSize: '14px', marginTop: '5px', display: 'block'}}>
-                {getFieldError('password')}
+            {getFieldError("password") && (
+              <span
+                style={{
+                  display: "block",
+                  fontSize: "0.875rem",
+                  color: "#ef4444",
+                  marginTop: "6px",
+                }}
+              >
+                {getFieldError("password")}
               </span>
             )}
           </div>
 
-          <div style={{position: 'relative', marginBottom: '25px'}}>
-            <div className="password-input-container">
+          {/* Confirm Password Field */}
+          <div style={{ marginBottom: "32px" }}>
+            <label
+              style={{
+                display: "block",
+                fontSize: "0.875rem",
+                fontWeight: "500",
+                color: "#374151",
+                marginBottom: "8px",
+              }}
+            >
+              Confirm Password
+            </label>
+            <div style={{ position: "relative" }}>
               <input
                 onChange={onChange}
                 value={formData.password2}
                 id="password2"
                 type={showPassword2 ? "text" : "password"}
-                name="fakepassword2remembered"
                 placeholder="Confirm your password"
-                className="input-field-focus password-input-field"
                 autoComplete="new-password"
                 style={{
-                  width: '100%',
-                  paddingLeft: '15px',
-                  height: '50px',
-                  background: getFieldError('password2') ? 'rgba(255, 71, 87, 0.05)' : '#f8f9fa',
-                  border: `2px solid ${getFieldError('password2') ? '#ff4757' : '#e9ecef'}`,
-                  borderRadius: '12px',
-                  color: '#1a1a1a',
-                  fontSize: '16px',
-                  transition: 'all 0.3s ease',
-                  outline: 'none',
-                  fontFamily: 'Roboto, sans-serif',
-                  boxSizing: 'border-box'
+                  width: "100%",
+                  padding: "14px 48px 14px 16px",
+                  fontSize: "1rem",
+                  border: `1px solid ${getFieldError("password2") ? "#ef4444" : "#e5e7eb"}`,
+                  borderRadius: "8px",
+                  outline: "none",
+                  transition: "all 0.2s",
+                  backgroundColor: getFieldError("password2") ? "#fef2f2" : "#ffffff",
+                  boxSizing: "border-box",
+                }}
+                onFocus={(e) => {
+                  if (!getFieldError("password2")) {
+                    e.target.style.borderColor = "#7c3aed";
+                    e.target.style.boxShadow = "0 0 0 3px rgba(124, 58, 237, 0.1)";
+                  }
+                }}
+                onBlur={(e) => {
+                  e.target.style.borderColor = getFieldError("password2") ? "#ef4444" : "#e5e7eb";
+                  e.target.style.boxShadow = "none";
                 }}
               />
               <button
                 type="button"
-                className="password-toggle-btn eye-icon"
                 onClick={togglePassword2Visibility}
                 style={{
-                  background: 'none',
-                  border: 'none',
-                  cursor: 'pointer',
-                  padding: '8px',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  color: '#666666',
-                  transition: 'color 0.3s ease',
-                  position: 'absolute',
-                  right: '12px',
-                  zIndex: 10
+                  position: "absolute",
+                  right: "12px",
+                  top: "50%",
+                  transform: "translateY(-50%)",
+                  background: "none",
+                  border: "none",
+                  cursor: "pointer",
+                  padding: "8px",
+                  color: "#9ca3af",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  fontSize: "1.2rem",
                 }}
               >
-                <i className="material-icons" style={{fontSize: '20px'}}>
-                  {showPassword2 ? 'visibility_off' : 'visibility'}
-                </i>
+                {showPassword2 ? 
+                <VisibilityIcon />
+                : <VisibilityOffIcon/>}
               </button>
             </div>
-            {getFieldError('password2') && (
-              <span style={{color: '#ff4757', fontSize: '14px', marginTop: '5px', display: 'block'}}>
-                {getFieldError('password2')}
+            {getFieldError("password2") && (
+              <span
+                style={{
+                  display: "block",
+                  fontSize: "0.875rem",
+                  color: "#ef4444",
+                  marginTop: "6px",
+                }}
+              >
+                {getFieldError("password2")}
               </span>
             )}
           </div>
 
+          {/* Submit Button */}
           <button
             type="submit"
-            className="register-button-pseudo"
             disabled={auth.loading}
             style={{
-              width: '100%',
-              padding: '15px',
-              background: 'linear-gradient(90deg, #06b6d4, #00d4aa)',
-              border: 'none',
-              borderRadius: '12px',
-              color: '#0b1020',
-              fontSize: '15px',
-              fontWeight: '700',
-              cursor: 'pointer',
-              transition: 'all 0.3s ease',
-              textTransform: 'uppercase',
-              letterSpacing: '0.08em',
-              position: 'relative',
-              overflow: 'hidden',
-              opacity: auth.loading ? 0.8 : 1
+              width: "100%",
+              padding: "14px",
+              fontSize: "1rem",
+              fontWeight: "600",
+              color: "#ffffff",
+              backgroundColor: "#7c3aed",
+              border: "none",
+              borderRadius: "8px",
+              cursor: auth.loading ? "not-allowed" : "pointer",
+              transition: "all 0.2s",
+              opacity: auth.loading ? 0.7 : 1,
+            }}
+            onMouseEnter={(e) => {
+              if (!auth.loading) {
+                e.target.style.backgroundColor = "#6d28d9";
+                e.target.style.transform = "translateY(-1px)";
+                e.target.style.boxShadow = "0 4px 12px rgba(124, 58, 237, 0.3)";
+              }
+            }}
+            onMouseLeave={(e) => {
+              e.target.style.backgroundColor = "#7c3aed";
+              e.target.style.transform = "translateY(0)";
+              e.target.style.boxShadow = "none";
             }}
           >
             {auth.loading ? (
-              <span style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>
-                <img
-                  src="/icons/loading-circle.svg"
-                  alt="Loading"
-                  style={{ width: 20, height: 20, marginRight: 8 }}
-                />
+              <span style={{ display: "inline-flex", alignItems: "center", justifyContent: "center" }}>
+                <svg style={{ animation: "spin 1s linear infinite", width: 20, height: 20, marginRight: 8 }} viewBox="0 0 24 24">
+                  <circle style={{ opacity: 0.25 }} cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" fill="none" />
+                  <path style={{ opacity: 0.75 }} fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
+                </svg>
                 Signing up...
               </span>
             ) : (
-              'Sign Up'
+              "Sign Up"
             )}
           </button>
+          <p
+            style={{
+              textAlign: "center",
+              fontSize: "0.875rem",
+              color: "#6b7280",
+              paddingTop: 1,
+            }}
+          >
+            Already have an account?{" "}
+            <Link
+              to="/login"
+              style={{ color: "#7c3aed", textDecoration: "none", fontWeight: "600" }}
+              onMouseEnter={(e) => (e.target.style.textDecoration = "underline")}
+              onMouseLeave={(e) => (e.target.style.textDecoration = "none")}
+            >
+              Log in
+            </Link>
+          </p>
         </form>
       </div>
+
+      {/* Right Panel - Carousel */}
+      <div style={{
+        flex: '1',
+        background: 'linear-gradient(135deg, #7c3aed 0%, #a855f7 100%)',
+        display: 'flex',
+        flexDirection: 'column',
+        justifyContent: 'center',
+        alignItems: 'center',
+        padding: '60px',
+        position: 'relative',
+        overflow: 'hidden'
+      }}>
+        {/* Decorative shapes */}
+        <div style={{
+          position: 'absolute',
+          top: '10%',
+          right: '10%',
+          width: '300px',
+          height: '300px',
+          background: 'rgba(255, 255, 255, 0.1)',
+          borderRadius: '50%',
+          filter: 'blur(80px)'
+        }} />
+        <div style={{
+          position: 'absolute',
+          bottom: '20%',
+          left: '15%',
+          width: '250px',
+          height: '250px',
+          background: 'rgba(168, 85, 247, 0.3)',
+          borderRadius: '50%',
+          filter: 'blur(60px)'
+        }} />
+
+        {/* Content */}
+        <div style={{
+          maxWidth: '500px',
+          textAlign: 'center',
+          position: 'relative',
+          zIndex: 1,
+          background: 'rgba(255, 255, 255, 0.1)',
+          backdropFilter: 'blur(10px)',
+          padding: '50px',
+          borderRadius: '24px',
+          border: '1px solid rgba(255, 255, 255, 0.2)'
+        }}>
+          <h2 style={{
+            fontSize: '2.5rem',
+            fontWeight: '700',
+            color: '#ffffff',
+            marginBottom: '24px',
+            lineHeight: '1.2'
+          }}>
+            {slides[currentSlide].title}
+          </h2>
+          <p style={{
+            fontSize: '1.125rem',
+            color: 'rgba(255, 255, 255, 0.9)',
+            lineHeight: '1.7',
+            marginBottom: '40px'
+          }}>
+            {slides[currentSlide].description}
+          </p>
+
+          {/* Navigation dots */}
+          <div style={{
+            display: 'flex',
+            justifyContent: 'center',
+            gap: '12px',
+            alignItems: 'center'
+          }}>
+            <button
+              onClick={() => setCurrentSlide((prev) => (prev - 1 + slides.length) % slides.length)}
+              style={{
+                background: 'rgba(255, 255, 255, 0.2)',
+                border: 'none',
+                borderRadius: '50%',
+                width: '36px',
+                height: '36px',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                cursor: 'pointer',
+                color: '#ffffff',
+                transition: 'all 0.2s',
+                fontSize: '1.5rem'
+              }}
+              onMouseEnter={(e) => e.target.style.background = 'rgba(255, 255, 255, 0.3)'}
+              onMouseLeave={(e) => e.target.style.background = 'rgba(255, 255, 255, 0.2)'}
+            >
+              ‹
+            </button>
+
+            {slides.map((_, index) => (
+              <button
+                key={index}
+                onClick={() => setCurrentSlide(index)}
+                style={{
+                  width: currentSlide === index ? '32px' : '12px',
+                  height: '12px',
+                  borderRadius: '6px',
+                  border: 'none',
+                  background: currentSlide === index ? '#ffffff' : 'rgba(255, 255, 255, 0.4)',
+                  cursor: 'pointer',
+                  transition: 'all 0.3s'
+                }}
+              />
+            ))}
+
+            <button
+              onClick={() => setCurrentSlide((prev) => (prev + 1) % slides.length)}
+              style={{
+                background: 'rgba(255, 255, 255, 0.2)',
+                border: 'none',
+                borderRadius: '50%',
+                width: '36px',
+                height: '36px',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                cursor: 'pointer',
+                color: '#ffffff',
+                transition: 'all 0.2s',
+                fontSize: '1.5rem'
+              }}
+              onMouseEnter={(e) => e.target.style.background = 'rgba(255, 255, 255, 0.3)'}
+              onMouseLeave={(e) => e.target.style.background = 'rgba(255, 255, 255, 0.2)'}
+            >
+              ›
+            </button>
+          </div>
+        </div>
+
+        {/* Bottom text */}
+        <p style={{
+          position: 'absolute',
+          bottom: '40px',
+          fontSize: '1rem',
+          color: 'rgba(255, 255, 255, 0.8)',
+          maxWidth: '600px',
+          textAlign: 'center'
+        }}>
+          Conduct technical assessments with real-time proctoring and malpractice detection
+        </p>
+      </div>
+
+      <style>{`
+        @keyframes spin {
+          from { transform: rotate(0deg); }
+          to { transform: rotate(360deg); }
+        }
+
+        @media (max-width: 1024px) {
+          div[style*="flex: '1'] :last-child {
+            display: none !important;
+          }
+          div[style*="maxWidth: '600px'"] {
+            max-width: 100% !important;
+            padding: 40px !important;
+          }
+        }
+
+        @media (max-width: 640px) {
+          div[style*="padding: '60px 80px'"] {
+            padding: 30px 24px !important;
+          }
+          h1[style*="fontSize: '2.5rem'"] {
+            font-size: 2rem !important;
+          }
+          h2[style*="fontSize: '2.5rem'"] {
+            font-size: 2rem !important;
+          }
+        }
+      `}</style>
     </div>
   );
 };
