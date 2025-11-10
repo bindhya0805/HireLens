@@ -8,6 +8,7 @@ import * as cocoSsd from '@tensorflow-models/coco-ssd';
 import '@tensorflow/tfjs';
 import * as faceapi from '@vladmandic/face-api';
 import { Typography } from '@mui/material';
+import VoiceDetection from './VoiceDetection';
  
 const PreVerify = () => {
   const navigate = useNavigate();
@@ -31,8 +32,80 @@ const PreVerify = () => {
   const [snapshot, setSnapshot] = useState(null);
   const [faceDescriptor, setFaceDescriptor] = useState(null);
   const [confirmed, setConfirmed] = useState(false);
+  const [preExamSpeech, setPreExamSpeech] = useState(false);
+  const [audioLevel, setAudioLevel] = useState(0);
+  const [calibratedBaseline, setCalibratedBaseline] = useState(null);
+  const preExamSpeechRef = useRef(false);
+  const [preExamEnv, setPreExamEnv] = useState('checking');
+  const preExamEnvRef = useRef('checking');
+  const quietStartTsRef = useRef(null);
+  const quietGateTimerRef = useRef(null);
+  const QUIET_REQUIRED_MS = 3000;
+  const NOISE_GRACE_MS = 600;
+  const [quietCountdownMs, setQuietCountdownMs] = useState(null);
+  const [quietAchieved, setQuietAchieved] = useState(false);
+  const notQuietSinceRef = useRef(null);
  
   const GOOD_FRAMES_REQUIRED = 20;
+
+  useEffect(() => {
+    preExamSpeechRef.current = preExamSpeech;
+  }, [preExamSpeech]);
+
+  useEffect(() => {
+    preExamEnvRef.current = preExamEnv;
+  }, [preExamEnv]);
+
+  useEffect(() => {
+    if (quietGateTimerRef.current) {
+      clearInterval(quietGateTimerRef.current);
+      quietGateTimerRef.current = null;
+    }
+    setQuietAchieved(false);
+    setQuietCountdownMs(QUIET_REQUIRED_MS);
+    quietStartTsRef.current = null;
+
+    quietGateTimerRef.current = setInterval(() => {
+      const env = preExamEnvRef.current;
+      const now = Date.now();
+      const isQuiet = env === 'quiet';
+
+      if (!isQuiet) {
+        if (!notQuietSinceRef.current) notQuietSinceRef.current = now;
+        const nonQuietElapsed = now - notQuietSinceRef.current;
+
+        const shouldReset = env === 'speech' || nonQuietElapsed >= NOISE_GRACE_MS;
+        if (shouldReset) {
+          quietStartTsRef.current = null;
+          setQuietAchieved(false);
+        }
+
+        const remainingWhileNoisy = quietStartTsRef.current
+          ? Math.max(0, QUIET_REQUIRED_MS - (now - quietStartTsRef.current))
+          : QUIET_REQUIRED_MS;
+        setQuietCountdownMs(remainingWhileNoisy);
+        return;
+      }
+
+      notQuietSinceRef.current = null;
+
+      if (!quietStartTsRef.current) quietStartTsRef.current = now;
+      const elapsed = now - quietStartTsRef.current;
+      const remaining = Math.max(0, QUIET_REQUIRED_MS - elapsed);
+      setQuietCountdownMs(remaining);
+      if (elapsed >= QUIET_REQUIRED_MS) {
+        setQuietAchieved(true);
+      }
+    }, 250);
+
+    return () => {
+      if (quietGateTimerRef.current) {
+        clearInterval(quietGateTimerRef.current);
+        quietGateTimerRef.current = null;
+      }
+      setQuietCountdownMs(null);
+    };
+  }, []);
  
   useEffect(() => {
     if (!location.state?.exam_code || !location.state?.student_name) return;
@@ -422,10 +495,15 @@ const PreVerify = () => {
  
   const handleProceed = () => {
     if (!confirmed) return;
+    if (!quietAchieved) {
+      swal('Quiet Environment Required', 'Please ensure 3 seconds of continuous quiet before proceeding to the exam.', 'warning');
+      return;
+    }
     const state = {
       ...location.state,
       preverify_snapshot: snapshot,
       preverify_face_descriptor: faceDescriptor,
+      voice_baseline: calibratedBaseline,
     };
     navigate('/test', { state });
   };
@@ -702,6 +780,7 @@ const PreVerify = () => {
               { label: 'Good lighting', ok: faceVisible && !hasProhibited },
               { label: 'Single person', ok: singlePerson },
               { label: 'Identity verified', ok: identityVerified },
+              { label: 'Quiet environment', ok: quietAchieved },
             ].map((item, idx) => (
               <div key={idx} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                 <span style={{ color: '#374151', fontSize: '14px' }}>{item.label}</span>
@@ -768,23 +847,43 @@ const PreVerify = () => {
               <div>
                 <div style={{ fontWeight: 700 }}>Ready to Start</div>
                 <div style={{ fontSize: 13 }}>
-                  {confirmed ? 'Identity confirmed. You can continue.' : 'Please press Confirm to enable continue.'}
+                  {confirmed ? 'Identity confirmed.' : 'Please press Confirm to enable continue.'}
                 </div>
+              </div>
+            </div>
+            {!quietAchieved && (
+              <div style={{ fontSize: 13, color: '#0ea5e9', fontWeight: 600 }}>
+                Quiet countdown: {typeof quietCountdownMs === 'number' ? (Math.ceil(quietCountdownMs / 250) * 0.25).toFixed(2) : '—'}s
+              </div>
+            )}
+            <div style={{ marginTop: 8 }}>
+              <div style={{ fontSize: 12, color: '#334155', fontWeight: 700, marginBottom: 6 }}>
+                Live voice level
+              </div>
+              <div style={{ height: 8, background: '#e5e7eb', borderRadius: 999, overflow: 'hidden' }}>
+                <div
+                  style={{
+                    width: `${Math.round(audioLevel * 100)}%`,
+                    height: '100%',
+                    background: (audioLevel < 0.3 ? '#10b981' : audioLevel < 0.7 ? '#f59e0b' : '#ef4444'),
+                    transition: 'width 120ms ease',
+                  }}
+                />
               </div>
             </div>
             <button
               type="button"
               onClick={handleProceed}
-              disabled={!confirmed}
+              disabled={!confirmed || !quietAchieved}
               style={{
-                background: confirmed ? '#10b981' : '#9ca3af',
+                background: (confirmed && quietAchieved) ? '#10b981' : '#9ca3af',
                 color: 'white',
                 border: 'none',
                 borderRadius: '8px',
                 padding: '10px 16px',
                 fontWeight: 700,
-                cursor: confirmed ? 'pointer' : 'not-allowed',
-                opacity: confirmed ? 1 : 0.6
+                cursor: (confirmed && quietAchieved) ? 'pointer' : 'not-allowed',
+                opacity: (confirmed && quietAchieved) ? 1 : 0.6
               }}
             >
               Continue to Exam →
@@ -792,8 +891,21 @@ const PreVerify = () => {
           </div>
         )}
       </div>
+      {/* Hidden voice detection to drive quiet gate in PreVerify */}
+      <VoiceDetection
+        onCalibrationComplete={(baseline) => setCalibratedBaseline(baseline)} 
+        onSpeechChange={setPreExamSpeech}
+        onStatusChange={setPreExamEnv}
+        onLevelChange={setAudioLevel}
+        alertOnBackgroundSpeech={false}
+        sensitivity={0.3}
+        attackFrames={6}
+        releaseFrames={18}
+        active={true}
+        resumeOnInteracted={true}
+      />
     </div>
   );
 };
- 
+
 export default PreVerify;

@@ -247,6 +247,10 @@ export default class Detection extends React.Component {
           ref={this.canvasRef}
           style={{ pointerEvents: 'none' }}
         />
+        {/* Render any nested monitoring components (e.g., VoiceDetection) as a non-interactive overlay */}
+        <div style={{ position: 'absolute', inset: 0, pointerEvents: 'none' }}>
+          {this.props.children}
+        </div>
       </div>
     );
   }

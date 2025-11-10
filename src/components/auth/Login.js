@@ -296,6 +296,21 @@ const Login = () => {
                 {getFieldError('password')}
               </span>
             )}
+            {/* Forgot Password Link */}
+            <div style={{ marginTop: '10px' }}>
+              <a
+                href="/forgot-password"
+                style={{
+                  color: '#7c3aed',
+                  textDecoration: 'none',
+                  fontWeight: '600'
+                }}
+                onMouseEnter={(e) => e.target.style.textDecoration = 'underline'}
+                onMouseLeave={(e) => e.target.style.textDecoration = 'none'}
+              >
+                Forgot password?
+              </a>
+            </div>
           </div>
 
           {/* Submit Button */}

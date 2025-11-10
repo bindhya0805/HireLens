@@ -3,6 +3,8 @@ import swal from 'sweetalert';
 
 const VoiceDetection = ({
   onSpeechChange,
+  onStatusChange,
+  onLevelChange,
   alertOnBackgroundSpeech = true,
   sensitivity = 0.5,
   alertIntervalMs = 2000,
@@ -16,6 +18,8 @@ const VoiceDetection = ({
   continuousNoiseFrames = 15,
   active = false,
   resumeOnInteracted = false,
+  initialBaseline = null,
+  onCalibrationComplete,
 }) => {
   const [speaking, setSpeaking] = useState(false);
   const [hasBackgroundNoise, setHasBackgroundNoise] = useState(false);
@@ -32,15 +36,32 @@ const VoiceDetection = ({
   const alertOpenRef = useRef(false);
   const noiseHistoryRef = useRef([]);
   const calibrationRef = useRef({ samples: [], isCalibrating: true });
+  const calibrationCallbackFiredRef = useRef(false);
+  const levelSmoothRef = useRef(0);
   
   const quietFramesRef = useRef(0);
   const manuallyClosedRef = useRef(false);
   const requiredQuietFrames = 60;
 
   useEffect(() => {
+    if (initialBaseline !== null && initialBaseline > 0) {
+      console.log('✅ VoiceDetection: Using pre-calibrated baseline:', initialBaseline);
+      baselineRef.current = initialBaseline;
+      calibrationRef.current.isCalibrating = false;
+      setEnvironmentStatus('quiet');
+    } else {
+      console.log('⚠️ VoiceDetection: No initial baseline, will calibrate');
+    }
+  }, [initialBaseline]);
+
+  useEffect(() => {
     let cancelled = false;
     const start = async () => {
-      if (!active) return;
+      if (!active) {
+        console.log('❌ VoiceDetection NOT starting - active is false');
+        return;
+      }
+      console.log('✅ VoiceDetection starting...');
       try {
         const stream = await navigator.mediaDevices.getUserMedia({
           audio: {
@@ -50,12 +71,12 @@ const VoiceDetection = ({
           },
           video: false,
         });
+        console.log('✅ Microphone access granted');
         if (cancelled) return;
         streamRef.current = stream;
 
         const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
         audioCtxRef.current = audioCtx;
-        // Some browsers start AudioContext in 'suspended' until user gesture
         try { await audioCtx.resume(); } catch (_) {}
         const source = audioCtx.createMediaStreamSource(stream);
 
@@ -106,6 +127,10 @@ const VoiceDetection = ({
           const rms = Math.sqrt(sumSq / buffer.length);
           const zcr = zeroCrossings / buffer.length;
 
+          if (Math.random() < 0.033) {  // ~1 in 30 chance
+            console.log('🎤 Loop running - RMS:', rms.toFixed(4), 'Level:', levelSmoothRef.current.toFixed(2));
+          }
+
           let spectralEnergy = 0;
           for (let i = 0; i < frequencyBuffer.length; i++) {
             spectralEnergy += frequencyBuffer[i];
@@ -115,10 +140,41 @@ const VoiceDetection = ({
           if (calibrationRef.current.isCalibrating) {
             calibrationRef.current.samples.push(rms);
             
+            if (calibrationRef.current.samples.length === 30) {
+              const currentAvg = calibrationRef.current.samples.reduce((a, b) => a + b) / calibrationRef.current.samples.length;
+              
+              if (currentAvg > 0.010) {
+                calibrationRef.current.samples = [];
+                swal({
+                  title: 'Environment Too Noisy',
+                  text: `Detected noise level: ${(currentAvg * 1000).toFixed(2)} (max: 10.0)\n\nPlease:\n• Turn off TV/radio/music\n• Close windows\n• Ask others to leave\n• Move to a quieter room\n\nCalibration will restart automatically.`,
+                  icon: 'warning',
+                  button: 'OK',
+                });
+                return;
+              }
+            }
+            
             if (calibrationRef.current.samples.length >= 90) {
               const avgNoise = calibrationRef.current.samples.reduce((a, b) => a + b) / calibrationRef.current.samples.length;
-              baselineRef.current = Math.max(0.001, avgNoise * 0.9);
+              const calculatedBaseline = avgNoise * 0.9;
+              
+              const MAX_BASELINE = 0.008;
+              if (calculatedBaseline > MAX_BASELINE) {
+                baselineRef.current = 0.003;
+                console.warn('Noisy environment detected. Using default baseline.');
+              } else {
+                baselineRef.current = Math.max(0.001, calculatedBaseline);
+              }
+              
               calibrationRef.current.isCalibrating = false;
+              
+              if (onCalibrationComplete && !calibrationCallbackFiredRef.current) {
+                onCalibrationComplete(baselineRef.current);
+                calibrationCallbackFiredRef.current = true;
+              }
+              
+              console.log('Calibration complete. Baseline:', baselineRef.current);
             }
           }
 
@@ -184,10 +240,19 @@ const VoiceDetection = ({
           const newStatus = calibrationRef.current.isCalibrating ? 'calibrating' :
                             currentHasBackgroundNoise ? 'noisy' : 
                             currentHasSpeech ? 'speech' : 'quiet';
-          
+
           if (newStatus !== environmentStatus) {
             setEnvironmentStatus(newStatus);
+            if (typeof onStatusChange === 'function') onStatusChange(newStatus);
           }
+
+          // Emit normalized audio level (0..1) for UI meters
+          const target = baseline * factor + minThreshold;
+          const rawLevel = target > 0 ? Math.max(0, Math.min(1, (rms - baseline) / target)) : 0;
+          // Smooth to avoid jitter
+          const alpha = 0.85;
+          levelSmoothRef.current = alpha * levelSmoothRef.current + (1 - alpha) * rawLevel;
+          if (typeof onLevelChange === 'function') onLevelChange(levelSmoothRef.current);
 
           const hasBackgroundActivity = currentHasBackgroundNoise;
           
@@ -278,11 +343,11 @@ const VoiceDetection = ({
         } catch (_) {}
         alertOpenRef.current = false;
       }
+      calibrationCallbackFiredRef.current = false;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [active]);
 
-  // Try to resume audio context explicitly on user interaction
   useEffect(() => {
     if (resumeOnInteracted && audioCtxRef.current && audioCtxRef.current.state === 'suspended') {
       audioCtxRef.current.resume().catch(() => {});

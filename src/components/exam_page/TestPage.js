@@ -19,8 +19,18 @@ const TestPage = () => {
   const [key_press_count, setKeyPressCount] = useState(0);
   const [identity_mismatch, setIdentityMismatch] = useState(false);
   const [backgroundSpeech, setBackgroundSpeech] = useState(false);
+  const voiceBaseline = location.state?.voice_baseline || null;
+  const [backgroundSpeechShown, setBackgroundSpeechShown] = useState(false);
+  const [preExamSpeech, setPreExamSpeech] = useState(false);
+  const quietStartTsRef = useRef(null);
+  const QUIET_REQUIRED_MS = 3000;
+  const [quietCountdownMs, setQuietCountdownMs] = useState(null);
   const examContainerRef = useRef(null);
   const examActiveRef = useRef(true);
+
+  useEffect(() => {
+    console.log('🎯 TestPage received baseline:', voiceBaseline);
+  }, [voiceBaseline]);
  
   const [fullscreenPrompt, setFullscreenPrompt] = useState(true);
   const [userInteracted, setUserInteracted] = useState(false);
@@ -43,7 +53,6 @@ const TestPage = () => {
       }
       setFullscreenPrompt(false);
       fullscreenRetryCount.current = 0;
-      console.log('Fullscreen activated successfully');
     } catch (err) {
       console.error('Fullscreen request failed:', err);
       fullscreenRetryCount.current += 1;
@@ -94,12 +103,99 @@ const TestPage = () => {
   }
  
   const backgroundSpeechCountRef = useRef(0);
+  const speechFadeTimerRef = useRef(null);
+  const BG_FADE_MS = 5000;
+  const escalateTimerRef = useRef(null);
+  const escalationShownRef = useRef(false);
+  const NOISE_ESCALATE_MS = 30000;
+  const quietGateTimerRef = useRef(null);
   useEffect(() => {
     if (backgroundSpeech) {
       backgroundSpeechCountRef.current += 1;
-      console.log('[VoiceDetection] Background speech detected x', backgroundSpeechCountRef.current);
+      setBackgroundSpeechShown(true);
+      if (speechFadeTimerRef.current) clearTimeout(speechFadeTimerRef.current);
+      speechFadeTimerRef.current = setTimeout(() => setBackgroundSpeechShown(false), BG_FADE_MS);
     }
   }, [backgroundSpeech]);
+
+  useEffect(() => {
+    if (escalateTimerRef.current) {
+      clearTimeout(escalateTimerRef.current);
+      escalateTimerRef.current = null;
+    }
+    if (examStarted && backgroundSpeech && !escalationShownRef.current) {
+      escalateTimerRef.current = setTimeout(() => {
+        if (examStarted && backgroundSpeech) {
+          escalationShownRef.current = true;
+          swal({
+            title: 'Persistent Background Noise',
+            text: 'We have detected continuous background voice/noise for over 30 seconds. Please ensure a quiet environment or pause and resume in a suitable location.',
+            icon: 'warning',
+            buttons: {
+              cancel: 'Dismiss',
+              confirm: 'Understood',
+            },
+            closeOnClickOutside: false,
+            closeOnEsc: false,
+          });
+        }
+      }, NOISE_ESCALATE_MS);
+    } else if (!backgroundSpeech) {
+      escalationShownRef.current = false;
+    }
+    return () => {
+      if (escalateTimerRef.current) {
+        clearTimeout(escalateTimerRef.current);
+        escalateTimerRef.current = null;
+      }
+    };
+  }, [backgroundSpeech, examStarted]);
+
+  useEffect(() => {
+    if (quietGateTimerRef.current) {
+      clearInterval(quietGateTimerRef.current);
+      quietGateTimerRef.current = null;
+    }
+    if (!isInFullscreen || !userInteracted || examStarted) return;
+    quietStartTsRef.current = null;
+    setQuietCountdownMs(null);
+    quietGateTimerRef.current = setInterval(() => {
+      if (preExamSpeech) {
+        quietStartTsRef.current = null;
+        setQuietCountdownMs(null);
+        return;
+      }
+      const now = Date.now();
+      if (!quietStartTsRef.current) {
+        quietStartTsRef.current = now;
+      }
+      const elapsed = now - quietStartTsRef.current;
+      setQuietCountdownMs(Math.max(0, QUIET_REQUIRED_MS - elapsed));
+      if (elapsed >= QUIET_REQUIRED_MS) {
+        setExamStarted(true);
+        quietStartTsRef.current = null;
+        if (quietGateTimerRef.current) {
+          clearInterval(quietGateTimerRef.current);
+          quietGateTimerRef.current = null;
+        }
+        setQuietCountdownMs(null);
+        swal({
+          title: 'Exam Started!',
+          text: 'Monitoring is now active. Keep your environment secure and quiet.',
+          icon: 'success',
+          timer: 2500,
+          button: false
+        });
+      }
+    }, 250);
+    return () => {
+      if (quietGateTimerRef.current) {
+        clearInterval(quietGateTimerRef.current);
+        quietGateTimerRef.current = null;
+      }
+      setQuietCountdownMs(null);
+    };
+  }, [isInFullscreen, userInteracted, preExamSpeech, examStarted]);
  
   const sendLogsToServer = useCallback(() => {
     if (!examStarted) return;
@@ -118,7 +214,7 @@ const TestPage = () => {
       background_speech_detected: backgroundSpeech,
     })
       .then(function (response) {
-        console.log(response);
+        // console.log(response);
       })
       .catch(function (error) {
         console.log(error);
@@ -128,7 +224,6 @@ const TestPage = () => {
   const getPreviousLogs = useCallback(() => {
     API.get(`/api/logs/logByEmail?exam_code=${location.state?.exam_code}&student_email=${location.state?.student_email}`)
       .then(function (response) {
-        console.log(response);
         setKeyPressCount(parseInt(response.data.key_press_count));
         setTabChangeCount(parseInt(response.data.tab_change_count));
         setMobilePhoneFound(response.data.mobile_found);
@@ -321,19 +416,8 @@ const TestPage = () => {
       );
  
       setIsInFullscreen(isFullscreen);
- 
-      if (isFullscreen && !examStarted) {
-        setTimeout(() => {
-          setExamStarted(true);
-          swal({
-            title: 'Exam Started!',
-            text: 'Monitoring is now active. Keep your environment secure and avoid prohibited actions.',
-            icon: 'success',
-            timer: 3000,
-            button: false
-          });
-        }, 1000);
-      } else if (!isFullscreen && examActiveRef.current && userInteracted && examStarted) {
+
+      if (!isFullscreen && examActiveRef.current && userInteracted && examStarted) {
         setTimeout(() => {
           if (!document.fullscreenElement && examActiveRef.current) {
             swal({
@@ -577,8 +661,13 @@ const TestPage = () => {
               Preparing Exam Environment
             </h3>
             <p style={{ margin: '0', color: '#666' }}>
-              Fullscreen activated. Starting monitoring systems...
+              Fullscreen activated. Waiting for 3 seconds of quiet...
             </p>
+            {typeof quietCountdownMs === 'number' && (
+              <p style={{ margin: '8px 0 0 0', color: '#0ea5e9', fontWeight: 600 }}>
+                Quiet countdown: {(Math.ceil(quietCountdownMs / 250) * 0.25).toFixed(2)}s
+              </p>
+            )}
           </div>
         </div>
       )}
@@ -651,6 +740,22 @@ const TestPage = () => {
                 }}>
                   {isInFullscreen ? '🟢' : '🔴'}
                   {isInFullscreen ? 'Fullscreen Active' : 'Fullscreen Required'}
+                </div>
+                {/* Compact badge: Background voice status */}
+                <div style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '8px',
+                  marginTop: '6px',
+                  padding: '4px 8px',
+                  background: backgroundSpeechShown ? 'rgba(239,68,68,0.08)' : 'rgba(16,185,129,0.08)',
+                  color: backgroundSpeechShown ? '#b91c1c' : '#065f46',
+                  borderRadius: '6px',
+                  fontSize: '0.8rem',
+                  fontWeight: 600
+                }}>
+                  {backgroundSpeechShown ? '🔴' : '🟢'}
+                  Bg Voice: {backgroundSpeechShown ? 'Detected' : 'Quiet'}
                 </div>
               </div>
               <div style={{ gridArea: 'instructions' }}>
@@ -736,14 +841,16 @@ const TestPage = () => {
                     ProhibitedObject={update_prohibited_object_found}
                     BaselineDescriptor={location.state?.preverify_face_descriptor}
                     IdentityMismatch={update_identity_mismatch}
-                  />
-                  <VoiceDetection
-                    onSpeechChange={setBackgroundSpeech}
-                    alertOnBackgroundSpeech={true}
-                    sensitivity={0.11}
-                    active={userInteracted}
-                    resumeOnInteracted={userInteracted}
-                  />
+                  >
+                    <VoiceDetection
+                      onSpeechChange={setBackgroundSpeech}
+                      alertOnBackgroundSpeech={true}
+                      sensitivity={0.11}
+                      active={userInteracted}
+                      resumeOnInteracted={userInteracted}
+                      initialBaseline={voiceBaseline} // ADD THIS ✅
+                    />
+                  </Detection>
                 </div>
               </div>
               <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 12 }}>
@@ -830,6 +937,17 @@ const TestPage = () => {
           </div>
         </>
       )}
+
+      {/* Pre-exam voice detection (hidden, non-visual). Active when fullscreen but exam not started. */}
+      <VoiceDetection
+        onSpeechChange={setPreExamSpeech}
+        alertOnBackgroundSpeech={false}
+        sensitivity={0.3}
+        attackFrames={6}
+        releaseFrames={18}
+        active={isInFullscreen && userInteracted && !examStarted}
+        resumeOnInteracted={userInteracted}
+      />
     </div>
   );
 }

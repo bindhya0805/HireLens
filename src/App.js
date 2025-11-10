@@ -11,6 +11,7 @@ import Navbar from "./components/layout/Navbar";
 import Landing from "./components/layout/Landing";
 import Register from "./components/auth/Register";
 import Login from "./components/auth/Login";
+import ForgotPassword from "./components/auth/ForgotPassword";
 import PrivateRoute from "./PrivateRoute";
 import Dashboard from "./components/dashboard/Dashboard";
 import TestPage from "./components/exam_page/TestPage";
@@ -31,7 +32,7 @@ if (token) {
  
 const AppContent = () => {
   const location = useLocation();
-  const hideNavbarRoutes = ["/", "/login", "/register"];
+  const hideNavbarRoutes = ["/", "/login", "/register", "/forgot-password"];
   const hideNavbar = hideNavbarRoutes.includes(location.pathname);
  
   return (
@@ -41,6 +42,7 @@ const AppContent = () => {
         <Route path="/" element={<Landing />} />
         <Route path="/register" element={<Register />} />
         <Route path="/login" element={<Login />} />
+        <Route path="/forgot-password" element={<ForgotPassword />} />
         <Route path="/dashboard" element={<PrivateRoute><Dashboard /></PrivateRoute>} />
         <Route path="/pre-verify" element={<PrivateRoute><PreVerify /></PrivateRoute>} />
         <Route path="/test" element={<PrivateRoute><TestPage /></PrivateRoute>} />
