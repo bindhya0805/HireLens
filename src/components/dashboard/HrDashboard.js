@@ -43,28 +43,38 @@ const HrDashboard = () => {
     return current && current < dayjs().startOf('day');
   };
 
-  const disabledDateTime = () => ({
-    disabledHours: () => {
-      const hours = [];
-      const currentHour = dayjs().hour();
-      for (let i = 0; i < currentHour; i++) {
-        hours.push(i);
-      }
-      return hours;
-    },
-    disabledMinutes: (selectedHour) => {
-      const minutes = [];
-      const currentHour = dayjs().hour();
-      const currentMinute = dayjs().minute();
-      
-      if (selectedHour === currentHour) {
-        for (let i = 0; i < currentMinute; i++) {
-          minutes.push(i);
+  const disabledDateTime = (date) => {
+    const isToday = date && date.isSame(dayjs(), 'day');
+
+    if (!isToday) {
+      return {
+        disabledHours: () => [],
+        disabledMinutes: () => [],
+      };
+    }
+
+    return {
+      disabledHours: () => {
+        const hours = [];
+        const currentHour = dayjs().hour();
+        for (let i = 0; i < currentHour; i++) {
+          hours.push(i);
         }
-      }
-      return minutes;
-    },
-  });
+        return hours;
+      },
+      disabledMinutes: (selectedHour) => {
+        const minutes = [];
+        const currentHour = dayjs().hour();
+        const currentMinute = dayjs().minute();
+        if (selectedHour === currentHour) {
+          for (let i = 0; i < currentMinute; i++) {
+            minutes.push(i);
+          }
+        }
+        return minutes;
+      },
+    };
+  };
 
   const styles = {
     metricCard: {
