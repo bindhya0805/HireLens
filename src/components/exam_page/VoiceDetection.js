@@ -8,14 +8,14 @@ const VoiceDetection = ({
   alertOnBackgroundSpeech = true,
   sensitivity = 0.5,
   alertIntervalMs = 2000,
-  minRmsThreshold = 0.005,
+  minRmsThreshold = 0.008,
   thresholdMultiplier = 2.0,
   attackFrames = 3,
   releaseFrames = 15,
   zcrMin = 0.02,
   zcrMax = 0.25,
-  ambientNoiseThreshold = 0.01,
-  continuousNoiseFrames = 15,
+  ambientNoiseThreshold = 0.02,
+  continuousNoiseFrames = 60,
   active = false,
   resumeOnInteracted = false,
   initialBaseline = null,
@@ -143,11 +143,11 @@ const VoiceDetection = ({
             if (calibrationRef.current.samples.length === 30) {
               const currentAvg = calibrationRef.current.samples.reduce((a, b) => a + b) / calibrationRef.current.samples.length;
               
-              if (currentAvg > 0.010) {
+              if (currentAvg > 0.035) {
                 calibrationRef.current.samples = [];
                 swal({
                   title: 'Environment Too Noisy',
-                  text: `Detected noise level: ${(currentAvg * 1000).toFixed(2)} (max: 10.0)\n\nPlease:\n• Turn off TV/radio/music\n• Close windows\n• Ask others to leave\n• Move to a quieter room\n\nCalibration will restart automatically.`,
+                  text: `Detected noise level: ${(currentAvg * 1000).toFixed(2)} (max: 35.0)\n\nPlease:\n• Turn off TV/radio/music\n• Close windows\n• Ask others to leave\n• Move to a quieter room\n\nCalibration will restart automatically.`,
                   icon: 'warning',
                   button: 'OK',
                 });
@@ -190,9 +190,9 @@ const VoiceDetection = ({
           const minThreshold = minRmsThreshold * (1 / Math.max(0.5, sensitivity));
           const factor = thresholdMultiplier * sensitivity;
 
-          const hasSpectralNoise = avgSpectralEnergy > 25;
+          const hasSpectralNoise = avgSpectralEnergy > 50;
           const hasTemporalNoise = rms > ambientNoiseThreshold;
-          const aboveNoiseFloor = rms > noiseFloor * 1.3;
+          const aboveNoiseFloor = rms > noiseFloor * 2.5;
           
           const isSpeechCandidate = rms > baseline * factor + minThreshold && zcr > zcrMin && zcr < zcrMax;
           const isAnyNoise = hasSpectralNoise || hasTemporalNoise || aboveNoiseFloor;

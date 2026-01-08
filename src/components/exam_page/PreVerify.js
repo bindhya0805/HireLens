@@ -42,10 +42,13 @@ const PreVerify = () => {
   const quietGateTimerRef = useRef(null);
   const QUIET_REQUIRED_MS = 3000;
   const NOISE_GRACE_MS = 600;
+  const passedQuietOnceRef = useRef(false);
+  const stickyUntilRef = useRef(null);
+  const STICKY_MS = 5000;
   const [quietCountdownMs, setQuietCountdownMs] = useState(null);
   const [quietAchieved, setQuietAchieved] = useState(false);
   const notQuietSinceRef = useRef(null);
- 
+  const [isCapturing, setIsCapturing] = useState(false);
   const GOOD_FRAMES_REQUIRED = 20;
 
   useEffect(() => {
@@ -64,6 +67,8 @@ const PreVerify = () => {
     setQuietAchieved(false);
     setQuietCountdownMs(QUIET_REQUIRED_MS);
     quietStartTsRef.current = null;
+    stickyUntilRef.current = null;
+    passedQuietOnceRef.current = false;
 
     quietGateTimerRef.current = setInterval(() => {
       const env = preExamEnvRef.current;
@@ -74,7 +79,8 @@ const PreVerify = () => {
         if (!notQuietSinceRef.current) notQuietSinceRef.current = now;
         const nonQuietElapsed = now - notQuietSinceRef.current;
 
-        const shouldReset = env === 'speech' || nonQuietElapsed >= NOISE_GRACE_MS;
+        const withinSticky = passedQuietOnceRef.current && stickyUntilRef.current && now <= stickyUntilRef.current;
+        const shouldReset = !withinSticky && (env === 'speech' || nonQuietElapsed >= NOISE_GRACE_MS);
         if (shouldReset) {
           quietStartTsRef.current = null;
           setQuietAchieved(false);
@@ -95,6 +101,12 @@ const PreVerify = () => {
       setQuietCountdownMs(remaining);
       if (elapsed >= QUIET_REQUIRED_MS) {
         setQuietAchieved(true);
+        if (!passedQuietOnceRef.current) {
+          passedQuietOnceRef.current = true;
+          stickyUntilRef.current = now + STICKY_MS;
+        } else {
+          stickyUntilRef.current = now + STICKY_MS;
+        }
       }
     }, 250);
 
@@ -322,66 +334,87 @@ const PreVerify = () => {
       return null;
     }
    
-    try {
-      const det = await faceapi
-        .detectSingleFace(videoRef.current, new faceapi.TinyFaceDetectorOptions({
-          inputSize: 320,
-          scoreThreshold: 0.5
-        }))
-        .withFaceLandmarks()
-        .withFaceDescriptor();
-     
-      if (det && det.descriptor) {
-        const arr = Array.from(det.descriptor);
-        setFaceDescriptor(arr);
-        return arr;
-      } else {
-        console.warn('⚠️ No face detected for descriptor');
+    const maxRetries = 3;
+    let attempts = 0;
+
+    while (attempts < maxRetries) {
+      try {
+        const det = await faceapi
+          .detectSingleFace(videoRef.current, new faceapi.TinyFaceDetectorOptions({
+            inputSize: 416,
+            scoreThreshold: 0.3
+          }))
+          .withFaceLandmarks()
+          .withFaceDescriptor();
+      
+        if (det && det.descriptor) {
+          const arr = Array.from(det.descriptor);
+          setFaceDescriptor(arr);
+          return arr;
+        } else {
+          console.warn(`⚠️ No face detected for descriptor (attempt ${attempts + 1}/${maxRetries})`);
+        }
+      } catch (err) {
+        console.warn(`❌ Face descriptor compute failed (attempt ${attempts + 1}/${maxRetries})`, err);
       }
-    } catch (err) {
-      console.warn('❌ Face descriptor compute failed', err);
+      
+      attempts++;
+      if (attempts < maxRetries) {
+        await new Promise(resolve => setTimeout(resolve, 200));
+      }
     }
+    
     return null;
   };
  
   const handleCaptureClick = async () => {
-    if (!canCapture) {
-      swal('Verification Incomplete', 'Please ensure single person, face visible, and no prohibited objects.', 'warning');
+    if (!canCapture || isCapturing) {
+      if (!isCapturing) {
+        swal('Verification Incomplete', 'Please ensure single person, face visible, and no prohibited objects.', 'warning');
+      }
       return;
     }
    
-    const descriptor = await computeFaceDescriptorFromVideo();
-   
-    if (!descriptor) {
-      swal('Face Detection Failed', 'Could not detect your face. Please ensure your face is clearly visible and try again.', 'error');
-      return;
+    try {
+      setIsCapturing(true);
+      await new Promise(resolve => setTimeout(resolve, 50));
+      const descriptor = await computeFaceDescriptorFromVideo();
+      if (!descriptor) {
+        swal('Face Detection Failed', 'Could not detect your face. Please ensure your face is clearly visible and try again.', 'error');
+        return;
+      }
+    
+      const capturedImage = captureSnapshot();
+    
+      if (!capturedImage) {
+        swal('Capture Failed', 'Failed to capture image. Please try again.', 'error');
+        return;
+      }
+    
+      detectionActiveRef.current = false;
+      if (rafIdRef.current) {
+        cancelAnimationFrame(rafIdRef.current);
+        rafIdRef.current = null;
+      }
+    
+      const ctx = canvasRef.current?.getContext('2d');
+      if (ctx) {
+        ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
+      }
+    
+      swal({
+        title: 'Photo Captured',
+        text: 'Identity verification complete.',
+        icon: 'success',
+        buttons: false,
+        timer: 1500
+      });
+    } catch (err) {
+      console.error('Capture error:', err);
+      swal('Error', 'An unexpected error occurred during capture. Please try again.', 'error');
+    } finally {
+      setIsCapturing(false);
     }
-   
-    const capturedImage = captureSnapshot();
-   
-    if (!capturedImage) {
-      swal('Capture Failed', 'Failed to capture image. Please try again.', 'error');
-      return;
-    }
-   
-    detectionActiveRef.current = false;
-    if (rafIdRef.current) {
-      cancelAnimationFrame(rafIdRef.current);
-      rafIdRef.current = null;
-    }
-   
-    const ctx = canvasRef.current?.getContext('2d');
-    if (ctx) {
-      ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
-    }
-   
-    swal({
-      title: 'Photo Captured',
-      text: 'Identity verification complete.',
-      icon: 'success',
-      buttons: false,
-      timer: 1500
-    });
   };
  
   const handleRetake = async () => {
@@ -495,9 +528,18 @@ const PreVerify = () => {
  
   const handleProceed = () => {
     if (!confirmed) return;
-    if (!quietAchieved) {
+    if (!quietAchieved && !passedQuietOnceRef.current) {
       swal('Quiet Environment Required', 'Please ensure 3 seconds of continuous quiet before proceeding to the exam.', 'warning');
       return;
+    }
+    if (!quietAchieved && passedQuietOnceRef.current) {
+      swal({
+        title: 'Background Voice Detected',
+        text: 'Proceeding to the exam. The exam will still require a short period of quiet before it starts.',
+        icon: 'warning',
+        timer: 2500,
+        buttons: false,
+      });
     }
     const state = {
       ...location.state,
@@ -516,6 +558,7 @@ const PreVerify = () => {
   const faceVisible = personsCount > 0;
   const singlePerson = personsCount === 1;
   const identityVerified = !!snapshot && !!faceDescriptor;
+  const proceedEnabled = confirmed && (quietAchieved || passedQuietOnceRef.current);
  
   return (
     <div style={{
@@ -618,13 +661,13 @@ const PreVerify = () => {
                     style={{ position: 'absolute', inset: 0, pointerEvents: 'none' }}
                   />
                  
-                  <div style={{ position: 'absolute', bottom: 16, left: '50%', transform: 'translateX(-50%)' }}>
+                  <div style={{ position: 'absolute', bottom: 16, left: '50%', transform: 'translateX(-50%)', zIndex: 20 }}>
                     <button
                       type="button"
                       onClick={handleCaptureClick}
-                      disabled={!canCapture}
+                      disabled={!canCapture || isCapturing}
                       style={{
-                        background: canCapture
+                        background: canCapture && !isCapturing
                           ? 'linear-gradient(90deg, #6366f1 0%, #7c3aed 100%)'
                           : '#4b5563',
                         color: 'white',
@@ -632,17 +675,31 @@ const PreVerify = () => {
                         borderRadius: '8px',
                         padding: '12px 24px',
                         fontWeight: 700,
-                        cursor: canCapture ? 'pointer' : 'not-allowed',
-                        boxShadow: canCapture ? '0 6px 20px rgba(99,102,241,0.35)' : 'none',
-                        opacity: canCapture ? 1 : 0.6,
+                        cursor: (canCapture && !isCapturing) ? 'pointer' : 'not-allowed',
+                        boxShadow: (canCapture && !isCapturing) ? '0 6px 20px rgba(99,102,241,0.35)' : 'none',
+                        opacity: (canCapture && !isCapturing) ? 1 : 0.6,
                         transition: 'all 0.3s ease',
                         fontSize: '14px',
                         display: 'flex',
                         flexDirection: 'row'
                       }}
                     >
-                      <TiCamera style={{ fontSize: 20, marginRight: 8 }} />
-                      <p style={{ margin: 0 }}>Capture Photo</p>
+                      {isCapturing ? (
+                        <>
+                          <div style={{
+                            width: 20, height: 20, border: '2px solid white',
+                            borderTopColor: 'transparent', borderRadius: '50%',
+                            animation: 'spin 1s linear infinite', marginRight: 8
+                          }} />
+                          <style>{`@keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }`}</style>
+                          <p style={{ margin: 0 }}>Processing...</p>
+                        </>
+                      ) : (
+                        <>
+                          <TiCamera style={{ fontSize: 20, marginRight: 8 }} />
+                          <p style={{ margin: 0 }}>Capture Photo</p>
+                        </>
+                      )}
                     </button>
                   </div>
                 </>
@@ -874,16 +931,16 @@ const PreVerify = () => {
             <button
               type="button"
               onClick={handleProceed}
-              disabled={!confirmed || !quietAchieved}
+              disabled={!proceedEnabled}
               style={{
-                background: (confirmed && quietAchieved) ? '#10b981' : '#9ca3af',
+                background: proceedEnabled ? '#10b981' : '#9ca3af',
                 color: 'white',
                 border: 'none',
                 borderRadius: '8px',
                 padding: '10px 16px',
                 fontWeight: 700,
-                cursor: (confirmed && quietAchieved) ? 'pointer' : 'not-allowed',
-                opacity: (confirmed && quietAchieved) ? 1 : 0.6
+                cursor: proceedEnabled ? 'pointer' : 'not-allowed',
+                opacity: proceedEnabled ? 1 : 0.6
               }}
             >
               Continue to Exam →
