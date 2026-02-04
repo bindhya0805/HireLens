@@ -474,7 +474,7 @@ const TestPage = () => {
       timer: 1500
     });
     navigate('/dashboard');
-  }, [sendLogsToServer, navigate, handleVisibilityChange, handleContextMenu, handleKeyPress]);
+  }, [sendLogsToServer, navigate, handleVisibilityChange, handleContextMenu, handleKeyPress, location.state]);
  
   useEffect(() => {
     if (!examStarted) return;
