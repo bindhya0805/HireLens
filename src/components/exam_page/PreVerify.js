@@ -524,6 +524,7 @@ const PreVerify = () => {
   };
  
   const handleRetryQuiet = () => {
+    console.log('Retrying quiet check...');
     quietStartTsRef.current = null;
     setQuietCountdownMs(QUIET_REQUIRED_MS);
     notQuietSinceRef.current = null;

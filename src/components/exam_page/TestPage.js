@@ -8,8 +8,9 @@ import API from '../../actions/axios';
 const TestPage = () => {
   const navigate = useNavigate();
   const location = useLocation();
-  const [mins_left, setMinsLeft] = useState(location.state?.mins_left || 0);
-  const [secs_left, setSecsLeft] = useState(location.state?.secs_left || 0);
+  const initialDurationMins = location.state?.duration_mins || 0;
+  const [mins_left, setMinsLeft] = useState(0);
+  const [secs_left, setSecsLeft] = useState(0);
  
   const [face_not_visible, setFaceNotVisible] = useState(false);
   const [multiple_faces_visible, setMultipleFacesVisible] = useState(false);
@@ -149,6 +150,8 @@ const TestPage = () => {
   useEffect(() => {
     if (isInFullscreen && userInteracted && !examStarted) {
       setExamStarted(true);
+      setMinsLeft(initialDurationMins);
+      setSecsLeft(0);
       swal({
         title: 'Exam Started!',
         text: 'Monitoring is now active. Keep your environment secure.',
@@ -157,7 +160,7 @@ const TestPage = () => {
         button: false
       });
     }
-  }, [isInFullscreen, userInteracted, examStarted]);
+  }, [isInFullscreen, userInteracted, examStarted, initialDurationMins]);
  
   const sendLogsToServer = useCallback(() => {
     if (!examStarted) return;
@@ -428,8 +431,28 @@ const TestPage = () => {
  
   const handleSubmit = useCallback(async () => {
     sendLogsToServer();
+
+    if (location.state?.exam_code) {
+      try {
+        await API.post(`/api/exams/exitExam?exam_code=${location.state.exam_code}`);
+      } catch (err) {
+        console.error('Failed to report exam exit:', err);
+      }
+    }
+
     examActiveRef.current = false;
     setExamStarted(false);
+
+    // Explicitly stop camera tracks (Detection component uses window.stream)
+    if (window.stream) {
+      try {
+        window.stream.getTracks().forEach(track => track.stop());
+      } catch (e) {
+        console.error('Error stopping camera tracks:', e);
+      }
+      window.stream = null;
+    }
+
     try {
       if (document.exitFullscreen) {
         await document.exitFullscreen();
