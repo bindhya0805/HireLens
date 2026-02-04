@@ -21,10 +21,6 @@ const TestPage = () => {
   const [backgroundSpeech, setBackgroundSpeech] = useState(false);
   const voiceBaseline = location.state?.voice_baseline || null;
   const [backgroundSpeechShown, setBackgroundSpeechShown] = useState(false);
-  const [preExamSpeech, setPreExamSpeech] = useState(false);
-  const quietStartTsRef = useRef(null);
-  const QUIET_REQUIRED_MS = 3000;
-  const [quietCountdownMs, setQuietCountdownMs] = useState(null);
   const examContainerRef = useRef(null);
   const examActiveRef = useRef(true);
 
@@ -38,7 +34,6 @@ const TestPage = () => {
   const [examStarted, setExamStarted] = useState(false);
   const fullscreenRetryCount = useRef(0);
   const autoFullscreenAttempted = useRef(false);
-  const isSubmittingRef = useRef(false);
 
   const requestFullscreen = useCallback(async () => {
     const el = document.documentElement;
@@ -109,7 +104,6 @@ const TestPage = () => {
   const escalateTimerRef = useRef(null);
   const escalationShownRef = useRef(false);
   const NOISE_ESCALATE_MS = 30000;
-  const quietGateTimerRef = useRef(null);
   useEffect(() => {
     if (backgroundSpeech) {
       backgroundSpeechCountRef.current += 1;
@@ -153,50 +147,17 @@ const TestPage = () => {
   }, [backgroundSpeech, examStarted]);
 
   useEffect(() => {
-    if (quietGateTimerRef.current) {
-      clearInterval(quietGateTimerRef.current);
-      quietGateTimerRef.current = null;
+    if (isInFullscreen && userInteracted && !examStarted) {
+      setExamStarted(true);
+      swal({
+        title: 'Exam Started!',
+        text: 'Monitoring is now active. Keep your environment secure.',
+        icon: 'success',
+        timer: 2500,
+        button: false
+      });
     }
-    if (!isInFullscreen || !userInteracted || examStarted) return;
-    quietStartTsRef.current = null;
-    setQuietCountdownMs(QUIET_REQUIRED_MS);
-    quietGateTimerRef.current = setInterval(() => {
-      if (preExamSpeech) {
-        quietStartTsRef.current = null;
-        setQuietCountdownMs(QUIET_REQUIRED_MS);
-        return;
-      }
-      const now = Date.now();
-      if (!quietStartTsRef.current) {
-        quietStartTsRef.current = now;
-      }
-      const elapsed = now - quietStartTsRef.current;
-      setQuietCountdownMs(Math.max(0, QUIET_REQUIRED_MS - elapsed));
-      if (elapsed >= QUIET_REQUIRED_MS) {
-        setExamStarted(true);
-        quietStartTsRef.current = null;
-        if (quietGateTimerRef.current) {
-          clearInterval(quietGateTimerRef.current);
-          quietGateTimerRef.current = null;
-        }
-        setQuietCountdownMs(null);
-        swal({
-          title: 'Exam Started!',
-          text: 'Monitoring is now active. Keep your environment secure and quiet.',
-          icon: 'success',
-          timer: 2500,
-          button: false
-        });
-      }
-    }, 250);
-    return () => {
-      if (quietGateTimerRef.current) {
-        clearInterval(quietGateTimerRef.current);
-        quietGateTimerRef.current = null;
-      }
-      setQuietCountdownMs(null);
-    };
-  }, [isInFullscreen, userInteracted, preExamSpeech, examStarted]);
+  }, [isInFullscreen, userInteracted, examStarted]);
  
   const sendLogsToServer = useCallback(() => {
     if (!examStarted) return;
@@ -332,6 +293,7 @@ const TestPage = () => {
 
     if (!isFullscreen && examActiveRef.current && userInteracted) {
       event.preventDefault();
+      setFullscreenPrompt(true);
       swal({
         title: 'Fullscreen Required',
         text: 'Fullscreen mode is required during the exam. Click OK to re-enable fullscreen.',
@@ -351,6 +313,11 @@ const TestPage = () => {
     if (event.ctrlKey || event.altKey || event.key === 'F11' || event.key === 'Escape') {
       event.preventDefault();
       if (event.stopImmediatePropagation) event.stopImmediatePropagation();
+      
+      if (event.key === 'Escape') {
+         setFullscreenPrompt(true);
+      }
+
       setKeyPressCount(prev => prev + 1);
       if (event.key === 'F11' || event.key === 'Escape') {
         swal("Fullscreen Enforced", "Use 'Exit Exam' to leave fullscreen.", "error");
@@ -426,6 +393,7 @@ const TestPage = () => {
       }
 
       if (!isFullscreen && examActiveRef.current && userInteracted && examStarted) {
+        setFullscreenPrompt(true);
         setTimeout(() => {
           if (!document.fullscreenElement && examActiveRef.current) {
             swal({
@@ -459,9 +427,6 @@ const TestPage = () => {
   }, [requestFullscreen, userInteracted, examStarted]);
  
   const handleSubmit = useCallback(async () => {
-    if (isSubmittingRef.current) return;
-    isSubmittingRef.current = true;
-    
     sendLogsToServer();
     examActiveRef.current = false;
     setExamStarted(false);
@@ -647,42 +612,7 @@ const TestPage = () => {
             </p>
           </div>
         </div>
-      )}
- 
-      {/* PRE-EXAM STATUS - SHOW WHILE WAITING FOR FULLSCREEN */}
-      {!examStarted && !fullscreenPrompt && (
-        <div style={{
-          position: 'fixed',
-          inset: 0,
-          background: 'rgba(0,0,0,0.8)',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          zIndex: 9999
-        }}>
-          <div style={{
-            background: 'white',
-            borderRadius: '12px',
-            padding: '30px',
-            textAlign: 'center',
-            boxShadow: '0 10px 30px rgba(0,0,0,0.3)'
-          }}>
-            <div style={{ fontSize: '32px', marginBottom: '15px' }}>⏳</div>
-            <h3 style={{ margin: '0 0 10px 0', color: '#1a1a1a' }}>
-              Preparing Exam Environment
-            </h3>
-            <p style={{ margin: '0', color: '#666' }}>
-              Fullscreen activated. Waiting for 3 seconds of quiet...
-            </p>
-            {typeof quietCountdownMs === 'number' && (
-              <p style={{ margin: '8px 0 0 0', color: '#0ea5e9', fontWeight: 600 }}>
-                Quiet countdown: {(Math.ceil(quietCountdownMs / 250) * 0.25).toFixed(2)}s
-              </p>
-            )}
-          </div>
-        </div>
-      )}
- 
+      )} 
       {/* MAIN EXAM INTERFACE - ONLY SHOW AFTER EXAM STARTS */}
       {examStarted && (
         <>
@@ -948,18 +878,6 @@ const TestPage = () => {
           </div>
         </>
       )}
-
-      {/* Pre-exam voice detection (hidden, non-visual). Active when fullscreen but exam not started. */}
-      <VoiceDetection
-        onSpeechChange={setPreExamSpeech}
-        alertOnBackgroundSpeech={false}
-        sensitivity={0.25}
-        attackFrames={6}
-        releaseFrames={12}
-        active={isInFullscreen && userInteracted && !examStarted}
-        resumeOnInteracted={userInteracted}
-        initialBaseline={voiceBaseline}
-      />
     </div>
   );
 }

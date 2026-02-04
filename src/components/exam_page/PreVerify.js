@@ -523,6 +523,15 @@ const PreVerify = () => {
     }
   };
  
+  const handleRetryQuiet = () => {
+    quietStartTsRef.current = null;
+    setQuietCountdownMs(QUIET_REQUIRED_MS);
+    notQuietSinceRef.current = null;
+    setPreExamEnv('checking');
+    setQuietAchieved(false);
+    passedQuietOnceRef.current = false;
+  };
+
   const handleConfirm = () => {
     if (!snapshot || !faceDescriptor) {
       swal('Verification Incomplete', 'Please capture your photo first.', 'warning');
@@ -959,8 +968,27 @@ const PreVerify = () => {
               </div>
             </div>
             {!quietAchieved && (
-              <div style={{ fontSize: 13, color: '#0ea5e9', fontWeight: 600 }}>
-                Quiet countdown: {typeof quietCountdownMs === 'number' ? (Math.ceil(quietCountdownMs / 250) * 0.25).toFixed(2) : '—'}s
+              <div style={{ display: 'flex', flexDirection: 'row', gap: 6 }}>
+                <div style={{ fontSize: 13, color: '#0ea5e9', fontWeight: 600 }}>
+                  Quiet countdown: {typeof quietCountdownMs === 'number' ? (Math.ceil(quietCountdownMs / 250) * 0.25).toFixed(2) : '—'}s
+                </div>
+                <button
+                  type="button"
+                  onClick={handleRetryQuiet}
+                  style={{
+                    background: 'none',
+                    border: '1px solid #0ea5e9',
+                    color: '#0ea5e9',
+                    borderRadius: '6px',
+                    padding: '4px 8px',
+                    fontSize: '11px',
+                    fontWeight: 600,
+                    cursor: 'pointer',
+                    alignSelf: 'start'
+                  }}
+                >
+                  ↻ Retry
+                </button>
               </div>
             )}
             <div style={{ marginTop: 8 }}>
