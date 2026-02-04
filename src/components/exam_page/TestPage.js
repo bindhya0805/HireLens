@@ -158,11 +158,11 @@ const TestPage = () => {
     }
     if (!isInFullscreen || !userInteracted || examStarted) return;
     quietStartTsRef.current = null;
-    setQuietCountdownMs(null);
+    setQuietCountdownMs(QUIET_REQUIRED_MS);
     quietGateTimerRef.current = setInterval(() => {
       if (preExamSpeech) {
         quietStartTsRef.current = null;
-        setQuietCountdownMs(null);
+        setQuietCountdownMs(QUIET_REQUIRED_MS);
         return;
       }
       const now = Date.now();
@@ -416,6 +416,13 @@ const TestPage = () => {
       );
  
       setIsInFullscreen(isFullscreen);
+      if (isFullscreen) {
+        setUserInteracted(true);
+      }
+
+      if (!isFullscreen && !examStarted && examActiveRef.current) {
+        setFullscreenPrompt(true);
+      }
 
       if (!isFullscreen && examActiveRef.current && userInteracted && examStarted) {
         setTimeout(() => {
@@ -942,11 +949,12 @@ const TestPage = () => {
       <VoiceDetection
         onSpeechChange={setPreExamSpeech}
         alertOnBackgroundSpeech={false}
-        sensitivity={0.3}
+        sensitivity={0.25}
         attackFrames={6}
-        releaseFrames={18}
+        releaseFrames={12}
         active={isInFullscreen && userInteracted && !examStarted}
         resumeOnInteracted={userInteracted}
+        initialBaseline={voiceBaseline}
       />
     </div>
   );
