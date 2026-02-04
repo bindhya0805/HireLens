@@ -49,6 +49,7 @@ const PreVerify = () => {
   const [quietAchieved, setQuietAchieved] = useState(false);
   const notQuietSinceRef = useRef(null);
   const [isCapturing, setIsCapturing] = useState(false);
+  const isCapturingRef = useRef(false);
   const [isModelLoading, setIsModelLoading] = useState(true);
   const GOOD_FRAMES_REQUIRED = 20;
 
@@ -372,14 +373,15 @@ const PreVerify = () => {
   };
  
   const handleCaptureClick = async () => {
-    if (!canCapture || isCapturing) {
-      if (!isCapturing) {
+    if (!canCapture || isCapturingRef.current) {
+      if (!isCapturingRef.current) {
         swal('Verification Incomplete', 'Please ensure single person, face visible, and no prohibited objects.', 'warning');
       }
       return;
     }
    
     try {
+      isCapturingRef.current = true;
       setIsCapturing(true);
       await new Promise(resolve => setTimeout(resolve, 50));
       const descriptor = await computeFaceDescriptorFromVideo();
@@ -418,6 +420,7 @@ const PreVerify = () => {
       swal('Error', 'An unexpected error occurred during capture. Please try again.', 'error');
     } finally {
       setIsCapturing(false);
+      isCapturingRef.current = false;
     }
   };
  
