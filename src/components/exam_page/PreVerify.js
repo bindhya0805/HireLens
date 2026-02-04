@@ -49,6 +49,9 @@ const PreVerify = () => {
   const [quietAchieved, setQuietAchieved] = useState(false);
   const notQuietSinceRef = useRef(null);
   const [isCapturing, setIsCapturing] = useState(false);
+  const isCapturingRef = useRef(false);
+  const isRetakingRef = useRef(false);
+  const [isModelLoading, setIsModelLoading] = useState(true);
   const GOOD_FRAMES_REQUIRED = 20;
 
   useEffect(() => {
@@ -124,6 +127,7 @@ const PreVerify = () => {
  
     const start = async () => {
       try {
+        setIsModelLoading(true);
         const stream = await navigator.mediaDevices.getUserMedia({
           audio: false,
           video: { facingMode: 'user', width: { ideal: 1280 }, height: { ideal: 720 } }
@@ -154,9 +158,11 @@ const PreVerify = () => {
         }
  
         modelRef.current = await cocoSsd.load();
-        await ensureFaceApiModels();        
+        await ensureFaceApiModels();
+        setIsModelLoading(false);        
         detectLoop();
       } catch (err) {
+        setIsModelLoading(false);
         setCameraError('Camera access is required. Please allow camera permission.');
         swal('Camera Error', 'Please allow camera permission and retry.', 'error');
       }
@@ -368,14 +374,15 @@ const PreVerify = () => {
   };
  
   const handleCaptureClick = async () => {
-    if (!canCapture || isCapturing) {
-      if (!isCapturing) {
+    if (!canCapture || isCapturingRef.current) {
+      if (!isCapturingRef.current) {
         swal('Verification Incomplete', 'Please ensure single person, face visible, and no prohibited objects.', 'warning');
       }
       return;
     }
    
     try {
+      isCapturingRef.current = true;
       setIsCapturing(true);
       await new Promise(resolve => setTimeout(resolve, 50));
       const descriptor = await computeFaceDescriptorFromVideo();
@@ -414,10 +421,13 @@ const PreVerify = () => {
       swal('Error', 'An unexpected error occurred during capture. Please try again.', 'error');
     } finally {
       setIsCapturing(false);
+      isCapturingRef.current = false;
     }
   };
  
   const handleRetake = async () => {
+    if (isRetakingRef.current) return;
+    isRetakingRef.current = true;
     setIsRetaking(true);
  
     try {
@@ -508,9 +518,21 @@ const PreVerify = () => {
     } catch (error) {
       setIsRetaking(false);
       swal('Error', `Failed to restart camera: ${error.message}. Please refresh the page.`, 'error');
+    } finally {
+      isRetakingRef.current = false;
     }
   };
  
+  const handleRetryQuiet = () => {
+    console.log('Retrying quiet check...');
+    quietStartTsRef.current = null;
+    setQuietCountdownMs(QUIET_REQUIRED_MS);
+    notQuietSinceRef.current = null;
+    setPreExamEnv('checking');
+    setQuietAchieved(false);
+    passedQuietOnceRef.current = false;
+  };
+
   const handleConfirm = () => {
     if (!snapshot || !faceDescriptor) {
       swal('Verification Incomplete', 'Please capture your photo first.', 'warning');
@@ -526,12 +548,18 @@ const PreVerify = () => {
     });
   };
  
+  const isProceedingRef = useRef(false);
+
   const handleProceed = () => {
-    if (!confirmed) return;
+    if (!confirmed || isProceedingRef.current) return;
+    
     if (!quietAchieved && !passedQuietOnceRef.current) {
       swal('Quiet Environment Required', 'Please ensure 3 seconds of continuous quiet before proceeding to the exam.', 'warning');
       return;
     }
+    
+    isProceedingRef.current = true;
+    
     if (!quietAchieved && passedQuietOnceRef.current) {
       swal({
         title: 'Background Voice Detected',
@@ -539,8 +567,15 @@ const PreVerify = () => {
         icon: 'warning',
         timer: 2500,
         buttons: false,
+      }).then(() => {
+        proceedNavigate();
       });
+    } else {
+        proceedNavigate();
     }
+  };
+
+  const proceedNavigate = () => {
     const state = {
       ...location.state,
       preverify_snapshot: snapshot,
@@ -548,6 +583,8 @@ const PreVerify = () => {
       voice_baseline: calibratedBaseline,
     };
     navigate('/test', { state });
+    // Reset ref if navigation fails or is delayed significantly (though component usually unmounts)
+    setTimeout(() => { isProceedingRef.current = false; }, 3000);
   };
  
   if (!location.state?.exam_code || !location.state?.student_name) {
@@ -623,6 +660,29 @@ const PreVerify = () => {
             }}>
               {!snapshot ? (
                 <>
+                  {isModelLoading && (
+                    <div style={{
+                      position: 'absolute',
+                      inset: 0,
+                      background: 'rgba(11, 16, 32, 0.9)',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      color: 'white',
+                      zIndex: 30,
+                      backdropFilter: 'blur(4px)'
+                    }}>
+                       <div style={{
+                          width: 48, height: 48, border: '4px solid rgba(99, 102, 241, 0.3)',
+                          borderTopColor: '#6366f1', borderRadius: '50%',
+                          animation: 'spin 1s linear infinite', marginBottom: 20
+                        }} />
+                      <p style={{ margin: 0, fontWeight: 700, fontSize: '18px' }}>Initializing Face Recognition</p>
+                      <p style={{ margin: '8px 0 0 0', fontSize: 14, opacity: 0.7 }}>Loading AI models...</p>
+                      <style>{`@keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }`}</style>
+                    </div>
+                  )}
                   {isRetaking && (
                     <div style={{
                       position: 'absolute',
@@ -909,8 +969,27 @@ const PreVerify = () => {
               </div>
             </div>
             {!quietAchieved && (
-              <div style={{ fontSize: 13, color: '#0ea5e9', fontWeight: 600 }}>
-                Quiet countdown: {typeof quietCountdownMs === 'number' ? (Math.ceil(quietCountdownMs / 250) * 0.25).toFixed(2) : '—'}s
+              <div style={{ display: 'flex', flexDirection: 'row', gap: 6 }}>
+                <div style={{ fontSize: 13, color: '#0ea5e9', fontWeight: 600 }}>
+                  Quiet countdown: {typeof quietCountdownMs === 'number' ? (Math.ceil(quietCountdownMs / 250) * 0.25).toFixed(2) : '—'}s
+                </div>
+                <button
+                  type="button"
+                  onClick={handleRetryQuiet}
+                  style={{
+                    background: 'none',
+                    border: '1px solid #0ea5e9',
+                    color: '#0ea5e9',
+                    borderRadius: '6px',
+                    padding: '4px 8px',
+                    fontSize: '11px',
+                    fontWeight: 600,
+                    cursor: 'pointer',
+                    alignSelf: 'start'
+                  }}
+                >
+                  ↻ Retry
+                </button>
               </div>
             )}
             <div style={{ marginTop: 8 }}>

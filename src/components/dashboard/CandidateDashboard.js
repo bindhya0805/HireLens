@@ -60,16 +60,17 @@ const CandidateDashboard = ({ name, student_email }) => {
     try{
       const response = await API.get(`/api/exams/examByCode?exam_code=${exam_code}`);
       if (response.status === 200) {
+        if (response.data.exam_status === false) {
+          M.toast({ html: 'The exam has already been submitted', classes: 'rounded red darken-2', displayLength: 3500 });
+          return;
+        }
+
         let date_string = response.data.date_time_start;
         const exam_date_time_start = new Date(date_string);
         const exam_date_time_end = moment(exam_date_time_start).add(response.data.duration, 'm').toDate();
         const curr_date_time = new Date();
 
         if(curr_date_time >= exam_date_time_start && curr_date_time < exam_date_time_end){
-          var diff = Math.abs(exam_date_time_end - curr_date_time);
-          var diff_mins = Math.floor((diff/1000)/60);
-          var diff_secs = Math.floor(diff/1000)%60;
-          console.log(diff, diff_mins, diff_secs);
           M.toast({ html: 'Starting exam', classes: 'rounded cyan darken-2', displayLength: 2500 });
           let data={
             exam_code: exam_code,
@@ -77,8 +78,7 @@ const CandidateDashboard = ({ name, student_email }) => {
             student_email: student_email,
             exam_link: response.data.exam_link,
             prof_email: response.data.prof_email,
-            mins_left: diff_mins,
-            secs_left: diff_secs,
+            duration_mins: response.data.duration,
           };
           navigate('/pre-verify', { state: data });
         }

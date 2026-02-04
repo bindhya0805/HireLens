@@ -109,8 +109,11 @@ const VoiceDetection = ({
 
         const buffer = new Float32Array(analyser.frequencyBinCount);
         const frequencyBuffer = new Uint8Array(analyser.frequencyBinCount);
+        
+        let frameCount = 0;
 
         const loop = () => {
+          frameCount++;
           analyser.getFloatTimeDomainData(buffer);
           analyser.getByteFrequencyData(frequencyBuffer);
 
@@ -127,7 +130,7 @@ const VoiceDetection = ({
           const rms = Math.sqrt(sumSq / buffer.length);
           const zcr = zeroCrossings / buffer.length;
 
-          if (Math.random() < 0.033) {  // ~1 in 30 chance
+          if (frameCount === 1 || frameCount % 60 === 0) {  // Log on start and every ~1 second
             console.log('🎤 Loop running - RMS:', rms.toFixed(4), 'Level:', levelSmoothRef.current.toFixed(2));
           }
 
@@ -143,13 +146,18 @@ const VoiceDetection = ({
             if (calibrationRef.current.samples.length === 30) {
               const currentAvg = calibrationRef.current.samples.reduce((a, b) => a + b) / calibrationRef.current.samples.length;
               
-              if (currentAvg > 0.035) {
+              // Relaxed threshold from 0.035 to 0.055 to reduce false positives
+              if (currentAvg > 0.055) {
+                console.warn('⚠️ Environment too noisy during calibration, pausing loop');
                 calibrationRef.current.samples = [];
                 swal({
                   title: 'Environment Too Noisy',
-                  text: `Detected noise level: ${(currentAvg * 1000).toFixed(2)} (max: 35.0)\n\nPlease:\n• Turn off TV/radio/music\n• Close windows\n• Ask others to leave\n• Move to a quieter room\n\nCalibration will restart automatically.`,
+                  text: `Detected noise level: ${(currentAvg * 1000).toFixed(2)} (max: 55.0)\n\nPlease:\n• Turn off TV/radio/music\n• Close windows\n• Ask others to leave\n• Move to a quieter room\n\nCalibration will restart automatically.`,
                   icon: 'warning',
                   button: 'OK',
+                }).then(() => {
+                   console.log('🔄 Restarting loop after noise alert');
+                   rafRef.current = requestAnimationFrame(loop);
                 });
                 return;
               }
@@ -159,7 +167,7 @@ const VoiceDetection = ({
               const avgNoise = calibrationRef.current.samples.reduce((a, b) => a + b) / calibrationRef.current.samples.length;
               const calculatedBaseline = avgNoise * 0.9;
               
-              const MAX_BASELINE = 0.008;
+              const MAX_BASELINE = 0.06; // Relaxed from 0.008 to 0.06 to allow higher ambient noise if calibrated
               if (calculatedBaseline > MAX_BASELINE) {
                 baselineRef.current = 0.003;
                 console.warn('Noisy environment detected. Using default baseline.');
@@ -191,7 +199,9 @@ const VoiceDetection = ({
           const factor = thresholdMultiplier * sensitivity;
 
           const hasSpectralNoise = avgSpectralEnergy > 50;
-          const hasTemporalNoise = rms > ambientNoiseThreshold;
+          // Ensure we don't flag accepted baseline levels as noise
+          const effectiveAmbientThreshold = Math.max(ambientNoiseThreshold, baselineRef.current * 1.5);
+          const hasTemporalNoise = rms > effectiveAmbientThreshold;
           const aboveNoiseFloor = rms > noiseFloor * 2.5;
           
           const isSpeechCandidate = rms > baseline * factor + minThreshold && zcr > zcrMin && zcr < zcrMax;
@@ -321,6 +331,7 @@ const VoiceDetection = ({
     if (active) start();
 
     return () => {
+      console.log('🛑 VoiceDetection stopping/cleaning up');
       cancelled = true;
       if (rafRef.current) cancelAnimationFrame(rafRef.current);
       rafRef.current = null;
