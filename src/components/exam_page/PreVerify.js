@@ -49,6 +49,7 @@ const PreVerify = () => {
   const [quietAchieved, setQuietAchieved] = useState(false);
   const notQuietSinceRef = useRef(null);
   const [isCapturing, setIsCapturing] = useState(false);
+  const [isModelLoading, setIsModelLoading] = useState(true);
   const GOOD_FRAMES_REQUIRED = 20;
 
   useEffect(() => {
@@ -124,6 +125,7 @@ const PreVerify = () => {
  
     const start = async () => {
       try {
+        setIsModelLoading(true);
         const stream = await navigator.mediaDevices.getUserMedia({
           audio: false,
           video: { facingMode: 'user', width: { ideal: 1280 }, height: { ideal: 720 } }
@@ -154,9 +156,11 @@ const PreVerify = () => {
         }
  
         modelRef.current = await cocoSsd.load();
-        await ensureFaceApiModels();        
+        await ensureFaceApiModels();
+        setIsModelLoading(false);        
         detectLoop();
       } catch (err) {
+        setIsModelLoading(false);
         setCameraError('Camera access is required. Please allow camera permission.');
         swal('Camera Error', 'Please allow camera permission and retry.', 'error');
       }
@@ -623,6 +627,29 @@ const PreVerify = () => {
             }}>
               {!snapshot ? (
                 <>
+                  {isModelLoading && (
+                    <div style={{
+                      position: 'absolute',
+                      inset: 0,
+                      background: 'rgba(11, 16, 32, 0.9)',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      color: 'white',
+                      zIndex: 30,
+                      backdropFilter: 'blur(4px)'
+                    }}>
+                       <div style={{
+                          width: 48, height: 48, border: '4px solid rgba(99, 102, 241, 0.3)',
+                          borderTopColor: '#6366f1', borderRadius: '50%',
+                          animation: 'spin 1s linear infinite', marginBottom: 20
+                        }} />
+                      <p style={{ margin: 0, fontWeight: 700, fontSize: '18px' }}>Initializing Face Recognition</p>
+                      <p style={{ margin: '8px 0 0 0', fontSize: 14, opacity: 0.7 }}>Loading AI models...</p>
+                      <style>{`@keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }`}</style>
+                    </div>
+                  )}
                   {isRetaking && (
                     <div style={{
                       position: 'absolute',
