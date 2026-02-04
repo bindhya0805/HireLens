@@ -50,6 +50,7 @@ const PreVerify = () => {
   const notQuietSinceRef = useRef(null);
   const [isCapturing, setIsCapturing] = useState(false);
   const isCapturingRef = useRef(false);
+  const isRetakingRef = useRef(false);
   const [isModelLoading, setIsModelLoading] = useState(true);
   const GOOD_FRAMES_REQUIRED = 20;
 
@@ -425,6 +426,8 @@ const PreVerify = () => {
   };
  
   const handleRetake = async () => {
+    if (isRetakingRef.current) return;
+    isRetakingRef.current = true;
     setIsRetaking(true);
  
     try {
@@ -515,6 +518,8 @@ const PreVerify = () => {
     } catch (error) {
       setIsRetaking(false);
       swal('Error', `Failed to restart camera: ${error.message}. Please refresh the page.`, 'error');
+    } finally {
+      isRetakingRef.current = false;
     }
   };
  
@@ -533,12 +538,18 @@ const PreVerify = () => {
     });
   };
  
+  const isProceedingRef = useRef(false);
+
   const handleProceed = () => {
-    if (!confirmed) return;
+    if (!confirmed || isProceedingRef.current) return;
+    
     if (!quietAchieved && !passedQuietOnceRef.current) {
       swal('Quiet Environment Required', 'Please ensure 3 seconds of continuous quiet before proceeding to the exam.', 'warning');
       return;
     }
+    
+    isProceedingRef.current = true;
+    
     if (!quietAchieved && passedQuietOnceRef.current) {
       swal({
         title: 'Background Voice Detected',
@@ -546,8 +557,15 @@ const PreVerify = () => {
         icon: 'warning',
         timer: 2500,
         buttons: false,
+      }).then(() => {
+        proceedNavigate();
       });
+    } else {
+        proceedNavigate();
     }
+  };
+
+  const proceedNavigate = () => {
     const state = {
       ...location.state,
       preverify_snapshot: snapshot,
@@ -555,6 +573,8 @@ const PreVerify = () => {
       voice_baseline: calibratedBaseline,
     };
     navigate('/test', { state });
+    // Reset ref if navigation fails or is delayed significantly (though component usually unmounts)
+    setTimeout(() => { isProceedingRef.current = false; }, 3000);
   };
  
   if (!location.state?.exam_code || !location.state?.student_name) {

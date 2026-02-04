@@ -38,6 +38,7 @@ const TestPage = () => {
   const [examStarted, setExamStarted] = useState(false);
   const fullscreenRetryCount = useRef(0);
   const autoFullscreenAttempted = useRef(false);
+  const isSubmittingRef = useRef(false);
 
   const requestFullscreen = useCallback(async () => {
     const el = document.documentElement;
@@ -458,6 +459,9 @@ const TestPage = () => {
   }, [requestFullscreen, userInteracted, examStarted]);
  
   const handleSubmit = useCallback(async () => {
+    if (isSubmittingRef.current) return;
+    isSubmittingRef.current = true;
+    
     sendLogsToServer();
     examActiveRef.current = false;
     setExamStarted(false);
