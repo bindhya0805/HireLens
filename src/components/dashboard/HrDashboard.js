@@ -18,6 +18,27 @@ import { LuCircleCheck } from "react-icons/lu";
 import { LuUsers } from "react-icons/lu";
 import { IoWarningOutline } from "react-icons/io5";
 
+export const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const BULK_EXAMS_STORAGE_KEY = "hirelens_bulk_exams_v1";
+
+const safeJsonParse = (s, fallback) => {
+  try {
+    return JSON.parse(s);
+  } catch (_e) {
+    return fallback;
+  }
+};
+
+export const loadBulkExams = () => {
+  const raw = localStorage.getItem(BULK_EXAMS_STORAGE_KEY);
+  const parsed = safeJsonParse(raw, []);
+  return Array.isArray(parsed) ? parsed : [];
+};
+
+export const saveBulkExams = (exams) => {
+  localStorage.setItem(BULK_EXAMS_STORAGE_KEY, JSON.stringify(exams));
+};
+
 const HrDashboard = () => {
   const location = useLocation();
   const navigate = useNavigate();
@@ -633,6 +654,7 @@ const HrDashboard = () => {
           codesError={codesError} 
           fetchExamCodes={fetchExamCodes}
           onCreateExam={() => setExamDialogOpen(true)}
+          onCreateBulkExam={() => navigate('/dashboard/bulk-exams')}
         />
       </Box>
 

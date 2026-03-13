@@ -17,9 +17,10 @@ import EventOutlinedIcon from '@mui/icons-material/EventOutlined';
 import AccessTimeOutlinedIcon from '@mui/icons-material/AccessTimeOutlined';
 import TimerOutlinedIcon from '@mui/icons-material/TimerOutlined';
 import { IoCopyOutline } from "react-icons/io5";
-import { IconButton } from '@mui/material';
+import { Dialog, DialogActions, DialogContent, DialogTitle, IconButton, Button } from '@mui/material';
 
-export const LogsTable = ({codes, codesLoading, codesError, onCreateExam}) => {
+export const LogsTable = ({codes, codesLoading, codesError, onCreateExam, onCreateBulkExam}) => {
+  const EVAL_STORAGE_KEY = "hirelens_exam_evaluations_v1";
   const [selectedExamCode, setSelectedExamCode] = useState(null);
   const [showLogDetails, setShowLogDetails] = useState(false);
   const [activeTab, setActiveTab] = useState(0);
@@ -28,6 +29,55 @@ export const LogsTable = ({codes, codesLoading, codesError, onCreateExam}) => {
   
   const [page, setPage] = useState(0);
   const [rowsPerPage, setRowsPerPage] = useState(10);
+
+  const [evaluationByCode, setEvaluationByCode] = useState({});
+  const [evaluationOpen, setEvaluationOpen] = useState(false);
+  const [evaluationCode, setEvaluationCode] = useState("");
+  const [evaluationMarks, setEvaluationMarks] = useState("");
+
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem(EVAL_STORAGE_KEY);
+      const parsed = raw ? JSON.parse(raw) : {};
+      setEvaluationByCode(parsed && typeof parsed === "object" ? parsed : {});
+    } catch (_e) {
+      setEvaluationByCode({});
+    }
+  }, []);
+
+  const openEvaluation = (examCode) => {
+    const existing = evaluationByCode?.[examCode];
+    setEvaluationCode(examCode);
+    setEvaluationMarks(existing?.marks === null || existing?.marks === undefined ? "" : String(existing.marks));
+    setEvaluationOpen(true);
+  };
+
+  const closeEvaluation = () => {
+    setEvaluationOpen(false);
+    setEvaluationCode("");
+    setEvaluationMarks("");
+  };
+
+  const saveEvaluation = () => {
+    const marksRaw = String(evaluationMarks ?? "").trim();
+    const marksNumber = marksRaw === "" ? null : Number(marksRaw);
+    if (marksRaw !== "" && (!Number.isFinite(marksNumber) || marksNumber < 0)) {
+      return;
+    }
+    const next = {
+      ...(evaluationByCode || {}),
+      [evaluationCode]: {
+        marks: marksNumber,
+        method: "manual",
+        updated_at: new Date().toISOString(),
+      },
+    };
+    setEvaluationByCode(next);
+    try {
+      localStorage.setItem(EVAL_STORAGE_KEY, JSON.stringify(next));
+    } catch (_e) {}
+    closeEvaluation();
+  };
 
   // Add CSS injection to handle Materialize conflicts (same as your dialog)
   useEffect(() => {
@@ -164,6 +214,7 @@ export const LogsTable = ({codes, codesLoading, codesError, onCreateExam}) => {
       }}
     >
       {data.map((codeData, index) => {
+        const evaluation = evaluationByCode?.[codeData.exam_code];
         const statusLabel = !codeData.expired
           ? 'Active'
           : codeData.has_candidate_attended
@@ -303,6 +354,19 @@ export const LogsTable = ({codes, codesLoading, codesError, onCreateExam}) => {
                 fontWeight: 700,
                 border: '1px solid #e5e7eb'
               }}>{statusLabel}</span>
+              {codeData.expired && codeData.has_candidate_attended && evaluation?.marks !== null && evaluation?.marks !== undefined ? (
+                <span style={{
+                  background: '#ecfdf3',
+                  color: '#065f46',
+                  padding: '6px 10px',
+                  borderRadius: '999px',
+                  fontSize: 12,
+                  fontWeight: 800,
+                  border: '1px solid #a7f3d0'
+                }}>
+                  Marks: {evaluation.marks}
+                </span>
+              ) : null}
               <button
                 onClick={() => codeData.has_candidate_attended && handleRowClick(codeData.exam_code, true)}
                 disabled={!codeData.has_candidate_attended}
@@ -321,6 +385,25 @@ export const LogsTable = ({codes, codesLoading, codesError, onCreateExam}) => {
                 }}
               >
                 <OpenInNewOutlinedIcon fontSize="small" /> View Logs
+              </button>
+              <button
+                onClick={() => openEvaluation(codeData.exam_code)}
+                disabled={!codeData.expired || !codeData.has_candidate_attended}
+                style={{
+                  padding: '8px 12px',
+                  borderRadius: '10px',
+                  border: '1px solid #e5e7eb',
+                  background: codeData.expired && codeData.has_candidate_attended ? '#ffffff' : '#f5f5f5',
+                  color: '#0f172a',
+                  fontWeight: 600,
+                  cursor: codeData.expired && codeData.has_candidate_attended ? 'pointer' : 'not-allowed',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 6,
+                  boxShadow: codeData.expired && codeData.has_candidate_attended ? '0 1px 2px rgba(0,0,0,0.06)' : 'none'
+                }}
+              >
+                Manual Evaluate
               </button>
             </div>
           </Box>
@@ -357,6 +440,34 @@ export const LogsTable = ({codes, codesLoading, codesError, onCreateExam}) => {
 
   return (
     <Box sx={{ width: '100%' }} className="logs-table-container">
+      <Dialog open={evaluationOpen} onClose={closeEvaluation} fullWidth maxWidth="xs">
+        <DialogTitle sx={{ fontWeight: 900 }}>Manual Evaluation</DialogTitle>
+        <DialogContent>
+          <Typography sx={{ color: "#64748b", fontSize: 13, fontWeight: 700, marginBottom: "10px" }}>
+            Exam Code: <span style={{ fontFamily: "monospace", color: "#0f172a" }}>{evaluationCode}</span>
+          </Typography>
+          <TextField
+            label="Marks"
+            variant="outlined"
+            value={evaluationMarks}
+            onChange={(e) => setEvaluationMarks(e.target.value.replace(/[^\d.]/g, "").slice(0, 6))}
+            fullWidth
+            InputProps={{ disableUnderline: true }}
+            sx={{ marginTop: 1 }}
+          />
+          <Typography sx={{ color: "#94a3b8", fontSize: 12, fontWeight: 700, marginTop: "8px" }}>
+            AI Evaluation is a future feature.
+          </Typography>
+        </DialogContent>
+        <DialogActions sx={{ padding: "14px 18px 18px" }}>
+          <Button onClick={closeEvaluation} variant="outlined" sx={{ borderRadius: "10px", textTransform: "none", fontWeight: 800 }}>
+            Cancel
+          </Button>
+          <Button onClick={saveEvaluation} variant="contained" disableElevation sx={{ borderRadius: "10px", textTransform: "none", fontWeight: 900 }}>
+            Save
+          </Button>
+        </DialogActions>
+      </Dialog>
       {/* Filters Bar */}
       <div style={{
         background: '#ffffff',
@@ -432,22 +543,40 @@ export const LogsTable = ({codes, codesLoading, codesError, onCreateExam}) => {
           </div>
         </div>
 
-        {/* Create New Exam button */}
-        <button
-          onClick={() => onCreateExam && onCreateExam()}
-          style={{
-            height: '40px',
-            padding: '0 18px',
-            borderRadius: '10px',
-            border: 'none',
-            background: '#2563eb',
-            color: '#fff',
-            boxShadow: '0 6px 14px rgba(37,99,235,0.25)',
-            cursor: 'pointer',
-          }}
-        >
-          +  Create New Exam
-        </button>
+        <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
+          <button
+            onClick={() => onCreateBulkExam && onCreateBulkExam()}
+            style={{
+              height: '40px',
+              padding: '0 18px',
+              borderRadius: '10px',
+              border: '1px solid #2563eb',
+              background: '#ffffff',
+              color: '#2563eb',
+              cursor: 'pointer',
+              fontWeight: 700,
+            }}
+          >
+            Bulk Exams
+          </button>
+
+          <button
+            onClick={() => onCreateExam && onCreateExam()}
+            style={{
+              height: '40px',
+              padding: '0 18px',
+              borderRadius: '10px',
+              border: 'none',
+              background: '#2563eb',
+              color: '#fff',
+              boxShadow: '0 6px 14px rgba(37,99,235,0.25)',
+              cursor: 'pointer',
+              fontWeight: 700,
+            }}
+          >
+            +  Create New Exam
+          </button>
+        </div>
       </div>
 
       {/* Main Content */}

@@ -1,4 +1,4 @@
-import { BrowserRouter as Router, Routes, Route, useLocation } from "react-router-dom";
+import { BrowserRouter as Router, Routes, Route, useLocation, Navigate } from "react-router-dom";
 import "./App.css";
 import { Provider } from "react-redux";
 import store from "./store";
@@ -14,6 +14,9 @@ import Login from "./components/auth/Login";
 import ForgotPassword from "./components/auth/ForgotPassword";
 import PrivateRoute from "./PrivateRoute";
 import Dashboard from "./components/dashboard/Dashboard";
+import { BulkExamCreatePage } from "./components/dashboard/BulkExamCreatePage";
+import { BulkExamsDashboardPage } from "./components/dashboard/BulkExamsDashboardPage";
+import { BulkExamDetailsPage } from "./components/dashboard/BulkExamDetailsPage";
 import TestPage from "./components/exam_page/TestPage";
 import PreVerify from "./components/exam_page/PreVerify";
 import { getCookie } from "cookies-next";
@@ -44,6 +47,10 @@ const AppContent = () => {
         <Route path="/login" element={<Login />} />
         <Route path="/forgot-password" element={<ForgotPassword />} />
         <Route path="/dashboard" element={<PrivateRoute><Dashboard /></PrivateRoute>} />
+        <Route path="/dashboard/bulk-exam" element={<Navigate to="/dashboard/bulk-exams" replace />} />
+        <Route path="/dashboard/bulk-exams" element={<PrivateRoute><BulkExamsDashboardPage /></PrivateRoute>} />
+        <Route path="/dashboard/bulk-exams/create" element={<PrivateRoute><BulkExamCreatePage /></PrivateRoute>} />
+        <Route path="/dashboard/bulk-exams/:examId" element={<PrivateRoute><BulkExamDetailsPage /></PrivateRoute>} />
         <Route path="/pre-verify" element={<PrivateRoute><PreVerify /></PrivateRoute>} />
         <Route path="/test" element={<PrivateRoute><TestPage /></PrivateRoute>} />
       </Routes>
